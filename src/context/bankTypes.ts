@@ -83,6 +83,9 @@ export interface Profile {
   biometria: boolean;
   notifPush: boolean;
   role: 'cliente' | 'staff';
+  tipoCuenta: 'personal' | 'empresa';
+  razonSocial?: string;
+  ruc?: string;
 }
 
 export interface ReceiptData {
@@ -174,7 +177,16 @@ export interface BankContextValue {
   tokenTimeLeft: number;
   isRemote: boolean;
   login: (args: LoginArgs) => Promise<VoidResult>;
-  register: (args: { nombre: string; doc: string; email: string; password: string; tel?: string }) => Promise<VoidResult>;
+  register: (args: {
+    nombre: string;
+    doc: string;
+    email: string;
+    password: string;
+    tel?: string;
+    tipoCuenta?: 'personal' | 'empresa';
+    razonSocial?: string;
+    ruc?: string;
+  }) => Promise<VoidResult>;
   logout: () => void;
   resetDemo: () => void;
   markNotifsRead: () => void;
@@ -205,7 +217,6 @@ export interface BankContextValue {
   addAdminRequest: (req: Omit<AdminRequest, 'id' | 'fecha' | 'estado' | 'clientName'>) => void;
   resolveAdminRequest: (id: string, action: 'Aprobado' | 'Rechazado') => void;
   toggleAutoToken: () => void;
-  unifySudamerisAccount: (oldAccountNumber: string) => Promise<OpResult>;
   updateLimits: (limits: { dailyGs: number; monthlyGs: number; dailyUsd: number; monthlyUsd: number }) => void;
   addTicketSoporte: (ticket: Omit<TicketSoporte, 'id' | 'fecha' | 'estado'>) => void;
 }

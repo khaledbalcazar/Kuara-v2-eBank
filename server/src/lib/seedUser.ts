@@ -33,3 +33,29 @@ export async function seedNewUser(userId: string) {
     data: { userId, text: '¡Bienvenido/a a Kuara! Tu cuenta fue creada con éxito.' },
   });
 }
+
+/** Starter kit for a newly registered company: a business checking account in Gs and one in USD, no consumer products (loans/pockets don't make sense here yet). */
+export async function seedNewEmpresaUser(userId: string) {
+  const suffix = Math.floor(1000 + Math.random() * 9000);
+  await prisma.account.create({
+    data: { userId, tipo: 'Cuenta corriente empresarial', numero: `EM 0012-${suffix}-0`, saldo: 0, cur: 'Gs' },
+  });
+  await prisma.account.create({
+    data: { userId, tipo: 'Cuenta corriente USD empresarial', numero: `EM 0012-${suffix}-1`, saldo: 0, cur: 'USD' },
+  });
+  await prisma.card.create({
+    data: {
+      userId,
+      red: 'Mastercard',
+      nombre: 'Kuara Empresarial',
+      last4: String(1000 + Math.floor(Math.random() * 9000)),
+      tipo: 'Débito',
+      saldo: 0,
+      venc: '08/30',
+      bg: 'linear-gradient(135deg,#0F172A,#1E293B)',
+    },
+  });
+  await prisma.notif.create({
+    data: { userId, text: '¡Bienvenida a Kuara Empresas! Tu cuenta corporativa fue creada con éxito.' },
+  });
+}

@@ -12,7 +12,7 @@ import {
   verifyRefreshToken,
 } from '../lib/tokens.js';
 import { requireAuth } from '../middleware/auth.js';
-import { seedNewUser } from '../lib/seedUser.js';
+import { seedNewUser, seedNewEmpresaUser } from '../lib/seedUser.js';
 
 export const authRouter = Router();
 
@@ -30,6 +30,9 @@ const registerSchema = z.object({
   email: z.string().trim().email('Ingresá un email válido'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
   tel: z.string().trim().optional(),
+  tipoCuenta: z.enum(['personal', 'empresa']).optional().default('personal'),
+  razonSocial: z.string().trim().optional(),
+  ruc: z.string().trim().optional(),
 });
 
 const loginSchema = z.object({
@@ -78,10 +81,17 @@ authRouter.post(
         doc: body.doc.trim(),
         tel: body.tel?.trim(),
         passwordHash,
+        tipoCuenta: body.tipoCuenta,
+        razonSocial: body.tipoCuenta === 'empresa' ? body.razonSocial?.trim() : undefined,
+        ruc: body.tipoCuenta === 'empresa' ? body.ruc?.trim() : undefined,
       },
     });
 
-    await seedNewUser(user.id);
+    if (body.tipoCuenta === 'empresa') {
+      await seedNewEmpresaUser(user.id);
+    } else {
+      await seedNewUser(user.id);
+    }
 
     const { accessToken, refreshToken } = await issueSession(user.id, req.ip);
     res.status(201).json({ accessToken, refreshToken, userId: user.id });

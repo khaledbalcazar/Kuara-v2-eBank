@@ -34,10 +34,12 @@ import AppInversiones from './pages/app/Inversiones';
 import AppPrestamos from './pages/app/Prestamos';
 import AppPerfil from './pages/app/Perfil';
 import AppQr from './pages/app/Qr';
-import EmpresasBanca from './pages/app/EmpresasBanca';
 import AppTramites from './pages/app/Tramites';
 import AppConfiguraciones from './pages/app/Configuraciones';
 import AdminPortal from './pages/AdminPortal';
+import EmpresasLogin from './pages/empresas/EmpresasLogin';
+import EmpresasRegistro from './pages/empresas/EmpresasRegistro';
+import EmpresasApp from './pages/empresas/EmpresasApp';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -51,6 +53,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { state, loading } = useBank();
   if (loading) return <div style={{ minHeight: '100vh' }} />;
   if (!state.logged) return <Navigate to="/login" replace />;
+  // Una cuenta empresa no usa la banca personal: la mandamos a su propio portal.
+  if (state.profile.tipoCuenta === 'empresa') return <Navigate to="/empresas/app" replace />;
   return children;
 }
 
@@ -74,6 +78,10 @@ function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
 
+        <Route path="/empresas/ingresar" element={<EmpresasLogin />} />
+        <Route path="/empresas/registro" element={<EmpresasRegistro />} />
+        <Route path="/empresas/app" element={<EmpresasApp />} />
+
         <Route
           path="/app"
           element={
@@ -92,7 +100,6 @@ function AppRoutes() {
           <Route path="prestamos" element={<AppPrestamos />} />
           <Route path="perfil" element={<AppPerfil />} />
           <Route path="qr" element={<AppQr />} />
-          <Route path="empresas" element={<EmpresasBanca />} />
           <Route path="tramites" element={<AppTramites />} />
           <Route path="configuraciones" element={<AppConfiguraciones />} />
         </Route>

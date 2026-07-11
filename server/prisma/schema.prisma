@@ -16,6 +16,9 @@ model User {
   email        String   @unique
   passwordHash String
   role         String   @default("cliente") // 'cliente' | 'staff'
+  tipoCuenta   String   @default("personal") // 'personal' | 'empresa'
+  razonSocial  String?
+  ruc          String?
   nombre       String
   inicial      String
   doc          String   @unique

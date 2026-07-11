@@ -8,7 +8,7 @@ function emptyState(): BankState {
     version: 3,
     logged: false,
     opCounter: 0,
-    profile: { nombre: '', inicial: '', email: '', doc: '', tel: '', dir: '', nivel: '', biometria: false, notifPush: true, role: 'cliente' },
+    profile: { nombre: '', inicial: '', email: '', doc: '', tel: '', dir: '', nivel: '', biometria: false, notifPush: true, role: 'cliente', tipoCuenta: 'personal' },
     accounts: [],
     movements: [],
     cards: [],
@@ -107,11 +107,11 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: friendlyError(err) };
       }
     },
-    register: async ({ nombre, doc, email, password, tel }) => {
+    register: async ({ nombre, doc, email, password, tel, tipoCuenta, razonSocial, ruc }) => {
       try {
         const data = await api<{ accessToken: string; refreshToken: string }>('/api/auth/register', {
           method: 'POST',
-          body: { nombre, doc, email, password, tel },
+          body: { nombre, doc, email, password, tel, tipoCuenta, razonSocial, ruc },
         });
         setTokens(data.accessToken, data.refreshToken);
         await refreshState();
@@ -227,7 +227,6 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
         .then(() => refreshState())
         .catch(reportBackgroundError);
     },
-    unifySudamerisAccount: async () => ({ ok: false, error: 'Este trámite no está disponible en el modo backend real todavía.' }),
     updateLimits: (limits) => {
       api('/api/me/limits', { method: 'PATCH', body: limits })
         .then(() => refreshState())

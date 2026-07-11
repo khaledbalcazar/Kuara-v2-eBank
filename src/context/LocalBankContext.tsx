@@ -52,6 +52,7 @@ function seed(): BankState {
       // El modo demo local no tiene un backend que distinga roles reales;
       // se marca 'staff' para que el panel /admin siga siendo explorable.
       role: 'staff',
+      tipoCuenta: 'personal',
     },
     accounts: [
       { id: 'ca', tipo: 'Caja de ahorro', numero: 'ES 0012-4458-9', saldo: 12840500, cur: 'Gs' },
@@ -762,12 +763,12 @@ export function LocalBankProvider({ children }: { children: ReactNode }) {
       commit({ ...s, logged: true, sessionLogs: [...s.sessionLogs, nowStr], notifs: [loginAlert, ...s.notifs] });
       return { ok: true };
     },
-    register: async ({ nombre, doc, email, tel }) => {
+    register: async ({ nombre, doc, email, tel, tipoCuenta = 'personal', razonSocial, ruc }) => {
       const s = ref.current;
       commit({
         ...s,
         logged: true,
-        profile: { ...s.profile, nombre, doc, email, tel: tel ?? s.profile.tel },
+        profile: { ...s.profile, nombre, doc, email, tel: tel ?? s.profile.tel, tipoCuenta, razonSocial, ruc },
       });
       return { ok: true };
     },
@@ -802,35 +803,6 @@ export function LocalBankProvider({ children }: { children: ReactNode }) {
     toggleAutoToken: () => {
       const s = ref.current;
       commit({ ...s, autoToken: !s.autoToken });
-    },
-    unifySudamerisAccount: async (oldAccountNumber) => {
-      const s = ref.current;
-      const alreadyUnified = s.movements.some((m) => m.d.startsWith('Unificación de Fondos — Ex-Sudameris'));
-      if (alreadyUnified) return { ok: false, error: 'Ya has unificado tu cuenta de Sudameris anteriormente.' };
-
-      const amount = 4500000;
-      const { receipt, opCounter } = makeReceipt(s, 'Unificación de cuentas', amount, 'Gs', [
-        ['Trámite', 'Unificación de Cuentas por Fusión'],
-        ['Cuenta origen (Sudameris)', oldAccountNumber.trim()],
-        ['Cuenta destino (Kuara)', 'Caja de ahorro · ES 0012-4458-9'],
-        ['Monto transferido', '₲ 4.500.000'],
-        ['Beneficios otorgados', 'Mantenimiento bonificado de por vida en Visa Black'],
-        ['Estado', 'Aprobado e inmediato'],
-      ]);
-      commit({
-        ...s,
-        opCounter,
-        accounts: s.accounts.map((a) => (a.id === 'ca' ? { ...a, saldo: a.saldo + amount } : a)),
-        movements: [
-          { id: randomId(), accountId: 'ca', d: `Unificación de Fondos — Ex-Sudameris ${oldAccountNumber.trim()}`, c: 'Ingreso', ts: Date.now(), m: amount, cur: 'Gs', ic: '🏛️' },
-          ...s.movements,
-        ],
-        notifs: [
-          { id: randomId(), ts: Date.now(), text: `¡Felicidades! Se unificó tu cuenta Sudameris ${oldAccountNumber.trim()} y se acreditaron ₲ 4.500.000 con éxito.`, read: false },
-          ...s.notifs,
-        ],
-      });
-      return { ok: true, receipt };
     },
     updateLimits: (limits) => commit({ ...ref.current, limits }),
     addTicketSoporte: (ticket) => {
