@@ -3,19 +3,24 @@
 }
 
 :root {
-  --ink: #1a202c;
-  --ink-soft: #4a5568;
-  --muted: #718096;
-  --muted-2: #a0aec0;
-  --bg: #f4f6f9;
-  --coral: #e30613;
-  --coral-dark: #c40510;
-  --coral-darker: #9e030b;
+  /* Paleta real de marca Kuara (coral-naranja + tinta violeta oscura).
+     Antes estas variables tenían un esquema rojo carmesí/gris heredado de
+     una iteración anterior, mientras casi todo el resto de la app usa estos
+     mismos valores hardcodeados inline — eso hacía que cualquier componente
+     que sí usara var(--coral) se viera de otra marca. */
+  --ink: #17121F;
+  --ink-soft: #3a3342;
+  --muted: #6B6473;
+  --muted-2: #9a939f;
+  --bg: #FDF6F1;
+  --coral: #FF5A36;
+  --coral-dark: #E8482A;
+  --coral-darker: #C43D1F;
   --green: #10b981;
   --teal: #059669;
-  --red: #ef4444;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --red: #D64545;
+  --border: rgba(23, 18, 31, 0.08);
+  --border-strong: rgba(23, 18, 31, 0.16);
 }
 
 html,
