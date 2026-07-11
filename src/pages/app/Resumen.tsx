@@ -7,24 +7,22 @@ import ReceiptModal from '../../components/ReceiptModal';
 
 export default function Resumen() {
   const navigate = useNavigate();
-  const { state, tokenCode, tokenTimeLeft, toggleAutoToken, payVencimiento, exchangeCurrency, unifySudamerisAccount } = useBank();
+  const { state, tokenCode, tokenTimeLeft, toggleAutoToken, payVencimiento, exchangeCurrency } = useBank();
   const { showToast } = useToast();
   
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [hideBalances, setHideBalances] = useState(false);
 
-  // States for unification wizard
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
-  const [unificationOpen, setUnificationOpen] = useState(false);
-  const [sudamerisAccNum, setSudamerisAccNum] = useState('');
-  const [isUnifying, setIsUnifying] = useState(false);
 
   // States for sidebar currency exchange
   const [sidebarExchangeType, setSidebarExchangeType] = useState<'buy' | 'sell'>('buy');
   const [sidebarExchangeAmount, setSidebarExchangeAmount] = useState('');
   const [sidebarExchangeToken, setSidebarExchangeToken] = useState('');
+  const [sidebarExchangeSubmitting, setSidebarExchangeSubmitting] = useState(false);
+  const [payingVencimientoId, setPayingVencimientoId] = useState<string | null>(null);
 
-  const black = state.cards.find((c) => c.id === 'black');
+  const black = state.cards.find((c) => c.tipo === 'Crédito') ?? state.cards[0];
   const disponible = black && black.limite ? black.limite - black.saldo : 0;
 
   // --- Análisis de Gastos por Categoría ---
@@ -199,159 +197,38 @@ export default function Resumen() {
             flexDirection: 'column',
             gap: '16px',
           }}>
-            {/* Red brand highlight dot & title */}
+            {/* Fusión completada — informativo, sin acción pendiente del cliente */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#e30613' }} />
+              <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e' }} />
               <span style={{ fontSize: '10px', fontWeight: 900, letterSpacing: '1.5px', textTransform: 'uppercase', color: '#f8fafc' }}>
-                FUSIÓN BANCARIA HISTÓRICA: KUARA + SUDAMERIS
+                FUSIÓN KUARA + SUDAMERIS · COMPLETADA
               </span>
             </div>
 
-            {!unificationOpen ? (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-                <div style={{ flex: '1', minWidth: '280px' }}>
-                  <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: '19px', fontWeight: 850, margin: '0 0 8px', color: '#ffffff', lineHeight: 1.3 }}>
-                    Unificá tus cuentas y sumá <span style={{ color: '#fca5a5' }}>₲ 4.500.000</span> al instante
-                  </h3>
-                  <p style={{ fontSize: '12.5px', color: '#cbd5e1', margin: 0, lineHeight: 1.5 }}>
-                    Por la absorción de Sudameris, todos los clientes acceden a la acreditación de saldos unificados, mantenimiento 100% bonificado en su tarjeta Black de por vida y unificación inmediata sin sucursales.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setUnificationOpen(true)}
-                  style={{
-                    background: '#e30613',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '12px 20px',
-                    borderRadius: '12px',
-                    fontWeight: 800,
-                    fontSize: '12.5px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    boxShadow: '0 4px 12px rgba(227, 6, 19, 0.3)',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; }}
-                >
-                  MIGRAR CUENTA EX-SUDAMERIS ➔
-                </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+              <div style={{ flex: '1', minWidth: '280px' }}>
+                <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: '19px', fontWeight: 850, margin: '0 0 8px', color: '#ffffff', lineHeight: 1.3 }}>
+                  Todas las cuentas ex-Sudameris ya migraron con éxito ✓
+                </h3>
+                <p style={{ fontSize: '12.5px', color: '#cbd5e1', margin: 0, lineHeight: 1.5 }}>
+                  El proceso de unificación finalizó para la totalidad de la base de clientes. Tu cuenta ya opera 100% bajo Kuara, con mantenimiento bonificado de por vida en tu tarjeta Black.
+                </p>
               </div>
-            ) : (
-              <div style={{ background: 'rgba(255,255,255,0.04)', padding: '20px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                {isUnifying ? (
-                  <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                    <div style={{ width: '40px', height: '40px', border: '3.5px solid rgba(255,255,255,0.1)', borderTopColor: '#e30613', borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 1s linear infinite' }} />
-                    <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#ffffff', margin: '0 0 4px' }}>Estableciendo conexión segura...</h4>
-                    <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>Consultando saldo y credenciales en base de datos central de ex-Sudameris Paraguay.</p>
-                  </div>
-                ) : (
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!sudamerisAccNum.trim()) {
-                      showToast('Por favor, ingresá el número de cuenta Sudameris', 'error');
-                      return;
-                    }
-                    setIsUnifying(true);
-                    setTimeout(() => {
-                      setIsUnifying(false);
-                      const res = unifySudamerisAccount(sudamerisAccNum);
-                      if (res.ok) {
-                        setReceipt(res.receipt);
-                        setUnificationOpen(false);
-                        setSudamerisAccNum('');
-                        showToast('¡Cuenta unificada con éxito! 🏛️');
-                      } else {
-                        showToast(res.error, 'error');
-                      }
-                    }, 2000);
-                  }}>
-                    <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#ffffff', margin: '0 0 12px' }}>
-                      Asistente de Unificación de Cuentas
-                    </h4>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-                      <div>
-                        <label style={{ fontSize: '11px', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
-                          CI del Titular (Verificada)
-                        </label>
-                        <input
-                          type="text"
-                          disabled
-                          value={state.profile.doc}
-                          style={{
-                            width: '100%',
-                            background: 'rgba(255,255,255,0.05)',
-                            border: '1.5px solid rgba(255,255,255,0.1)',
-                            borderRadius: '10px',
-                            padding: '10px 12px',
-                            color: '#94a3b8',
-                            fontSize: '13.5px',
-                            fontWeight: 700,
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ fontSize: '11px', fontWeight: 800, color: '#ffffff', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
-                          Nro de Cuenta Sudameris
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="15-283940-02"
-                          value={sudamerisAccNum}
-                          onChange={(e) => setSudamerisAccNum(e.target.value)}
-                          style={{
-                            width: '100%',
-                            background: 'rgba(255,255,255,0.08)',
-                            border: '1.5px solid rgba(255,255,255,0.15)',
-                            borderRadius: '10px',
-                            padding: '10px 12px',
-                            color: '#ffffff',
-                            fontSize: '13.5px',
-                            fontWeight: 700,
-                          }}
-                        />
-                      </div>
-                    </div>
-                    
-                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                      <button
-                        type="button"
-                        onClick={() => { setUnificationOpen(false); setSudamerisAccNum(''); }}
-                        style={{
-                          background: 'transparent',
-                          color: '#cbd5e1',
-                          border: '1px solid rgba(255,255,255,0.15)',
-                          padding: '10px 16px',
-                          borderRadius: '8px',
-                          fontSize: '12.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="submit"
-                        style={{
-                          background: '#e30613',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '10px 18px',
-                          borderRadius: '8px',
-                          fontSize: '12.5px',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Unificar Fondos ➔
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            )}
+              <span
+                style={{
+                  background: 'rgba(34,197,94,0.15)',
+                  color: '#4ade80',
+                  border: '1px solid rgba(34,197,94,0.3)',
+                  padding: '10px 18px',
+                  borderRadius: '12px',
+                  fontWeight: 800,
+                  fontSize: '12.5px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                ✓ MIGRACIÓN FINALIZADA
+              </span>
+            </div>
           </div>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
@@ -604,7 +481,7 @@ export default function Resumen() {
                         </div>
                         
                         <button
-                          onClick={() => {
+                          onClick={async () => {
                             if (!state.autoToken) {
                               const token = prompt('Para pagar ' + v.nombre + ', ingresá tu Token de Seguridad de 6 dígitos:');
                               if (token === null) return;
@@ -612,7 +489,9 @@ export default function Resumen() {
                                 showToast('Debés ingresar tu token para continuar', 'error');
                                 return;
                               }
-                              const res = payVencimiento(v.id, token);
+                              setPayingVencimientoId(v.id);
+                              const res = await payVencimiento(v.id, token);
+                              setPayingVencimientoId(null);
                               if (res.ok) {
                                 setReceipt(res.receipt);
                                 showToast('¡Servicio pagado correctamente! ⚡');
@@ -620,7 +499,9 @@ export default function Resumen() {
                                 showToast(res.error, 'error');
                               }
                             } else {
-                              const res = payVencimiento(v.id);
+                              setPayingVencimientoId(v.id);
+                              const res = await payVencimiento(v.id);
+                              setPayingVencimientoId(null);
                               if (res.ok) {
                                 setReceipt(res.receipt);
                                 showToast('¡Servicio pagado correctamente! ⚡');
@@ -629,6 +510,7 @@ export default function Resumen() {
                               }
                             }
                           }}
+                          disabled={payingVencimientoId === v.id}
                           style={{
                             background: 'var(--coral)',
                             color: '#ffffff',
@@ -637,14 +519,15 @@ export default function Resumen() {
                             padding: '8px 14px',
                             fontSize: '12px',
                             fontWeight: 800,
-                            cursor: 'pointer',
+                            cursor: payingVencimientoId === v.id ? 'default' : 'pointer',
+                            opacity: payingVencimientoId === v.id ? 0.7 : 1,
                             boxShadow: '0 2px 6px rgba(227, 6, 19, 0.15)',
                             transition: 'all 0.15s'
                           }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--coral-dark)'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--coral)'; }}
                         >
-                          PAGAR ⚡
+                          {payingVencimientoId === v.id ? '…' : 'PAGAR ⚡'}
                         </button>
                       </div>
                     </div>
@@ -805,20 +688,23 @@ export default function Resumen() {
 
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const amt = parseFloat(sidebarExchangeAmount);
                     if (isNaN(amt) || amt <= 0) {
                       showToast('Ingresá un monto válido', 'error');
                       return;
                     }
 
-                    const fromId = sidebarExchangeType === 'buy' ? 'ca' : 'usd';
-                    const toId = sidebarExchangeType === 'buy' ? 'usd' : 'ca';
+                    const usdId = state.accounts.find((a) => a.cur === 'USD')?.id ?? 'usd';
+                    const gsId = state.accounts.find((a) => a.cur === 'Gs')?.id ?? 'ca';
+                    const fromId = sidebarExchangeType === 'buy' ? gsId : usdId;
+                    const toId = sidebarExchangeType === 'buy' ? usdId : gsId;
                     const rate = sidebarExchangeType === 'buy' ? 7580 : 7500;
                     const delivering = amt;
                     const receiving = sidebarExchangeType === 'buy' ? Math.round((delivering / 7580) * 100) / 100 : Math.round(delivering * 7500);
 
-                    const res = exchangeCurrency({
+                    setSidebarExchangeSubmitting(true);
+                    const res = await exchangeCurrency({
                       fromId,
                       toId,
                       amountFrom: delivering,
@@ -826,6 +712,7 @@ export default function Resumen() {
                       rate,
                       token: state.autoToken ? undefined : sidebarExchangeToken
                     });
+                    setSidebarExchangeSubmitting(false);
 
                     if (res.ok) {
                       setReceipt(res.receipt);
@@ -836,6 +723,7 @@ export default function Resumen() {
                       showToast(res.error, 'error');
                     }
                   }}
+                  disabled={sidebarExchangeSubmitting}
                   style={{
                     width: '100%',
                     background: 'var(--ink)',
@@ -845,13 +733,14 @@ export default function Resumen() {
                     borderRadius: '8px',
                     fontWeight: 800,
                     fontSize: '12px',
-                    cursor: 'pointer',
+                    cursor: sidebarExchangeSubmitting ? 'default' : 'pointer',
+                    opacity: sidebarExchangeSubmitting ? 0.7 : 1,
                     transition: 'background 0.2s'
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--coral)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--ink)'; }}
                 >
-                  CONFIRMAR CAMBIO ⇄
+                  {sidebarExchangeSubmitting ? 'PROCESANDO…' : 'CONFIRMAR CAMBIO ⇄'}
                 </button>
               </div>
             </div>

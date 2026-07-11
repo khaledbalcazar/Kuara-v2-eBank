@@ -1,7 +1,9 @@
+import { useNavigate } from 'react-router-dom';
 import ProductHero from '../../components/ui/ProductHero';
 import FeatureGrid from '../../components/ui/FeatureGrid';
 
 export default function Empresas() {
+  const navigate = useNavigate();
   return (
     <div>
       <ProductHero
@@ -9,7 +11,14 @@ export default function Empresas() {
         title="El banco de tu negocio"
         sub="Cuentas empresariales, pagos masivos de sueldos, cobranzas con QR y links de pago. Todo para que tu PyME crezca sin fricción."
         cta="Abrir cuenta empresa"
+        ctaHref="/empresas/registro"
       />
+      <div style={{ textAlign: 'center', padding: '18px 24px', background: '#17121F', color: 'rgba(255,255,255,.65)', fontSize: '13.5px' }}>
+        ¿Ya tenés una cuenta empresa?{' '}
+        <span onClick={() => navigate('/empresas/ingresar')} style={{ color: '#FF5A36', fontWeight: 700, cursor: 'pointer' }}>
+          Ingresá acá
+        </span>
+      </div>
       <FeatureGrid
         items={[
           ['🧾', 'Pagos masivos', 'Pagá sueldos y proveedores con un solo archivo.'],

@@ -5,6 +5,7 @@ import { interesPlazoFijo } from '../../lib/finance';
 import { useToast } from '../../context/ToastContext';
 import Modal from '../../components/ui/Modal';
 import ReceiptModal from '../../components/ReceiptModal';
+import { downloadCdaCertificate } from '../../lib/cdaCertificate';
 
 const TASAS: Record<number, number> = { 30: 12.5, 90: 15, 180: 17.5 };
 
@@ -17,6 +18,8 @@ export default function Inversiones() {
   const [rescatePf, setRescatePf] = useState<PlazoFijo | null>(null);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [pfToken, setPfToken] = useState('');
+  const [constituyendo, setConstituyendo] = useState(false);
+  const [rescatando, setRescatando] = useState(false);
 
   const activos = state.plazos.filter((p) => p.estado === 'Activo');
   const totalInvertido = activos.reduce((s, p) => s + p.monto, 0);
@@ -26,12 +29,14 @@ export default function Inversiones() {
   const montoNum = parseGs(monto);
   const interesNuevo = interesPlazoFijo(montoNum, TASAS[dias], dias);
 
-  const constituir = () => {
+  const constituir = async () => {
     if (!state.autoToken && !pfToken.trim()) {
       showToast('Ingresá tu Token de Seguridad de 6 dígitos para autorizar', 'error');
       return;
     }
-    const res = createPlazoFijo({ monto: montoNum, dias, tna: TASAS[dias], token: state.autoToken ? undefined : pfToken });
+    setConstituyendo(true);
+    const res = await createPlazoFijo({ monto: montoNum, dias, tna: TASAS[dias], token: state.autoToken ? undefined : pfToken });
+    setConstituyendo(false);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -42,9 +47,11 @@ export default function Inversiones() {
     setReceipt(res.receipt);
   };
 
-  const confirmarRescate = () => {
+  const confirmarRescate = async () => {
     if (!rescatePf) return;
-    const res = rescatarPlazo(rescatePf.id);
+    setRescatando(true);
+    const res = await rescatarPlazo(rescatePf.id);
+    setRescatando(false);
     setRescatePf(null);
     if (!res.ok) {
       showToast(res.error, 'error');
@@ -87,6 +94,13 @@ export default function Inversiones() {
                     <span style={{ fontSize: '12px', fontWeight: 700, color: '#159A6B', background: 'rgba(21,154,107,.1)', padding: '5px 11px', borderRadius: '8px' }}>
                       {vencido ? 'Vencido' : 'Activo'}
                     </span>
+                    <button
+                      onClick={() => downloadCdaCertificate(p, state.profile.nombre, state.profile.doc)}
+                      title="Generar certificado CDA"
+                      style={{ background: '#FDF6F1', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '12.5px', padding: '8px 11px', borderRadius: '9px' }}
+                    >
+                      📄 CDA
+                    </button>
                     <button
                       onClick={() => setRescatePf(p)}
                       style={{ background: '#FDF6F1', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '12.5px', padding: '8px 13px', borderRadius: '9px' }}
@@ -201,9 +215,10 @@ export default function Inversiones() {
 
           <button
             onClick={constituir}
-            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
+            disabled={constituyendo}
+            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: constituyendo ? 'default' : 'pointer', opacity: constituyendo ? 0.7 : 1, color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
           >
-            Confirmar y debitar {montoNum > 0 ? fmt(montoNum, 'Gs') : ''}
+            {constituyendo ? 'Procesando…' : `Confirmar y debitar ${montoNum > 0 ? fmt(montoNum, 'Gs') : ''}`}
           </button>
         </Modal>
       )}
@@ -227,9 +242,10 @@ export default function Inversiones() {
                 </div>
                 <button
                   onClick={confirmarRescate}
-                  style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
+                  disabled={rescatando}
+                  style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: rescatando ? 'default' : 'pointer', opacity: rescatando ? 0.7 : 1, color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
                 >
-                  {vencido ? 'Cobrar ahora' : 'Rescatar igual'}
+                  {rescatando ? 'Procesando…' : vencido ? 'Cobrar ahora' : 'Rescatar igual'}
                 </button>
                 <button
                   onClick={() => setRescatePf(null)}

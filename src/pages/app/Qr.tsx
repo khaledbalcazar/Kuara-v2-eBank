@@ -12,15 +12,16 @@ const MERCHANTS = ['Café Martínez — Villa Morra', 'Biggie Express — Centro
 export default function Qr() {
   const { state, qrPay } = useBank();
   const { showToast } = useToast();
-  const alias = 'camila.rojas';
+  const gsAccount = state.accounts.find((a) => a.cur === 'Gs') ?? state.accounts[0];
+  const alias = (state.profile.email || state.profile.doc || 'kuara.user').split('@')[0].toLowerCase();
 
   // ---- Mi QR para cobrar (generado de verdad) ----
   const [cobrarMonto, setCobrarMonto] = useState('');
   const [qrUrl, setQrUrl] = useState('');
   const payload = useMemo(() => {
     const monto = parseGs(cobrarMonto);
-    return JSON.stringify({ v: 1, tipo: 'kuara-cobro', alias, nombre: state.profile.nombre, cuenta: 'ES 0012-4458-9', ...(monto > 0 ? { monto, moneda: 'PYG' } : {}) });
-  }, [cobrarMonto, state.profile.nombre]);
+    return JSON.stringify({ v: 1, tipo: 'kuara-cobro', alias, nombre: state.profile.nombre, cuenta: gsAccount?.numero ?? '', ...(monto > 0 ? { monto, moneda: 'PYG' } : {}) });
+  }, [cobrarMonto, state.profile.nombre, alias, gsAccount?.numero]);
 
   useEffect(() => {
     let alive = true;
@@ -47,8 +48,9 @@ export default function Qr() {
   const [scanning, setScanning] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [cobro, setCobro] = useState<{ merchant: string; amount: number } | null>(null);
-  const [payFrom, setPayFrom] = useState('ca');
+  const [payFrom, setPayFrom] = useState(() => state.accounts[0]?.id ?? '');
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const [payingQr, setPayingQr] = useState(false);
 
   const escanear = () => {
     setScanning(true);
@@ -71,9 +73,11 @@ export default function Qr() {
     setCodigo('');
   };
 
-  const pagar = () => {
+  const pagar = async () => {
     if (!cobro) return;
-    const res = qrPay({ merchant: cobro.merchant, amount: cobro.amount, fromId: payFrom });
+    setPayingQr(true);
+    const res = await qrPay({ merchant: cobro.merchant, amount: cobro.amount, fromId: payFrom });
+    setPayingQr(false);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -191,9 +195,10 @@ export default function Qr() {
           </select>
           <button
             onClick={pagar}
-            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
+            disabled={payingQr}
+            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: payingQr ? 'default' : 'pointer', opacity: payingQr ? 0.7 : 1, color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
           >
-            Confirmar pago
+            {payingQr ? 'Procesando…' : 'Confirmar pago'}
           </button>
           <button
             onClick={() => setCobro(null)}

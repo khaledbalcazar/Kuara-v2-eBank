@@ -5,6 +5,15 @@ import { fmt, fmtDateTime, fmtMonth, fmtWhen, parseGs } from '../../lib/format';
 import { useToast } from '../../context/ToastContext';
 import Modal from '../../components/ui/Modal';
 import ReceiptModal from '../../components/ReceiptModal';
+import type { BankState } from '../../context/bankTypes';
+
+function defaultGsAccountId(state: BankState): string {
+  return state.accounts.find((a) => a.cur === 'Gs')?.id ?? state.accounts[0]?.id ?? '';
+}
+
+function defaultUsdAccountId(state: BankState): string {
+  return state.accounts.find((a) => a.cur === 'USD')?.id ?? '';
+}
 
 export default function Cuentas() {
   const navigate = useNavigate();
@@ -18,7 +27,7 @@ export default function Cuentas() {
   } = useBank();
   const { showToast } = useToast();
   
-  const [selectedId, setSelectedId] = useState('ca');
+  const [selectedId, setSelectedId] = useState(() => state.accounts[0]?.id ?? '');
   const [monthIdx, setMonthIdx] = useState(0);
 
   // Modals / Receipts
@@ -34,13 +43,15 @@ export default function Cuentas() {
   const [activePocketId, setActivePocketId] = useState<string | null>(null);
   const [pocketOpType, setPocketOpType] = useState<'deposit' | 'withdraw'>('deposit');
   const [pocketAmount, setPocketAmount] = useState('');
-  const [pocketSourceAccount, setPocketSourceAccount] = useState('ca');
+  const [pocketSourceAccount, setPocketSourceAccount] = useState(() => defaultGsAccountId(state));
+  const [pocketOpSubmitting, setPocketOpSubmitting] = useState(false);
 
   // Exchange states
   const [exchangeType, setExchangeType] = useState<'buy' | 'sell'>('buy'); // buy = buy USD with Gs, sell = sell USD for Gs
   const [exchangeAmount, setExchangeAmount] = useState('');
-  const [exchangeFromAcc, setExchangeFromAcc] = useState('ca');
+  const [exchangeFromAcc, setExchangeFromAcc] = useState(() => defaultGsAccountId(state));
   const [exchangeToken, setExchangeToken] = useState('');
+  const [exchangeSubmitting, setExchangeSubmitting] = useState(false);
 
   const now = new Date();
   const months = [0, 1, 2].map((back) => {
@@ -91,7 +102,7 @@ export default function Cuentas() {
     showToast('¡Meta de ahorro creada con éxito! 🎉');
   };
 
-  const handlePocketOperation = (e: React.FormEvent) => {
+  const handlePocketOperation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePocketId) return;
     const amountNum = parseGs(pocketAmount);
@@ -100,15 +111,18 @@ export default function Cuentas() {
       return;
     }
 
+    setPocketOpSubmitting(true);
     if (pocketOpType === 'deposit') {
-      const res = addMoneyToPocket(activePocketId, amountNum, pocketSourceAccount);
+      const res = await addMoneyToPocket(activePocketId, amountNum, pocketSourceAccount);
+      setPocketOpSubmitting(false);
       if (!res.ok) {
         showToast(res.error, 'error');
         return;
       }
       setReceipt(res.receipt);
     } else {
-      const res = withdrawMoneyFromPocket(activePocketId, amountNum, pocketSourceAccount);
+      const res = await withdrawMoneyFromPocket(activePocketId, amountNum, pocketSourceAccount);
+      setPocketOpSubmitting(false);
       if (!res.ok) {
         showToast(res.error, 'error');
         return;
@@ -123,14 +137,14 @@ export default function Cuentas() {
   const openPocketOp = (id: string, type: 'deposit' | 'withdraw') => {
     setActivePocketId(id);
     setPocketOpType(type);
-    setPocketSourceAccount('ca');
+    setPocketSourceAccount(defaultGsAccountId(state));
     setPocketAmount('');
     setPocketOpOpen(true);
   };
 
   const handleDeletePocket = (id: string) => {
     if (confirm('¿Estás seguro que deseas eliminar esta meta de ahorro? Los fondos guardados se transferirán automáticamente a tu Caja de Ahorro.')) {
-      deletePocket(id, 'ca');
+      deletePocket(id, defaultGsAccountId(state));
       showToast('Meta eliminada y saldo reintegrado.');
     }
   };
@@ -154,7 +168,7 @@ export default function Cuentas() {
     }
   }, [exchangeAmount, exchangeType]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleExchange = (e: React.FormEvent) => {
+  const handleExchange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!exchangeAmount || parseFloat(exchangeAmount) <= 0) {
       showToast('Ingresá un monto de cambio válido', 'error');
@@ -166,10 +180,13 @@ export default function Cuentas() {
     }
 
     const { delivering, receiving, rate } = calculatedEstimate;
-    const fromId = exchangeType === 'buy' ? exchangeFromAcc : 'usd';
-    const toId = exchangeType === 'buy' ? 'usd' : exchangeFromAcc;
+    const usdAccountId = state.accounts.find((a) => a.cur === 'USD')?.id ?? 'usd';
+    const gsAccountId = state.accounts.find((a) => a.id === exchangeFromAcc)?.id ?? state.accounts.find((a) => a.cur === 'Gs')?.id ?? exchangeFromAcc;
+    const fromId = exchangeType === 'buy' ? gsAccountId : usdAccountId;
+    const toId = exchangeType === 'buy' ? usdAccountId : gsAccountId;
 
-    const res = exchangeCurrency({
+    setExchangeSubmitting(true);
+    const res = await exchangeCurrency({
       fromId,
       toId,
       amountFrom: delivering,
@@ -177,6 +194,7 @@ export default function Cuentas() {
       rate,
       token: state.autoToken ? undefined : exchangeToken,
     });
+    setExchangeSubmitting(false);
 
     if (!res.ok) {
       showToast(res.error, 'error');
@@ -491,7 +509,7 @@ export default function Cuentas() {
                 type="button"
                 onClick={() => {
                   setExchangeType('buy');
-                  setExchangeFromAcc('ca');
+                  setExchangeFromAcc(defaultGsAccountId(state));
                   setExchangeAmount('');
                 }}
                 style={{
@@ -512,7 +530,7 @@ export default function Cuentas() {
                 type="button"
                 onClick={() => {
                   setExchangeType('sell');
-                  setExchangeFromAcc('usd');
+                  setExchangeFromAcc(defaultUsdAccountId(state));
                   setExchangeAmount('');
                 }}
                 style={{
@@ -612,6 +630,7 @@ export default function Cuentas() {
 
             <button
               type="submit"
+              disabled={exchangeSubmitting}
               style={{
                 background: '#17121F',
                 color: '#fff',
@@ -620,12 +639,13 @@ export default function Cuentas() {
                 padding: '12px',
                 fontSize: '14px',
                 fontWeight: 700,
-                cursor: 'pointer',
+                cursor: exchangeSubmitting ? 'default' : 'pointer',
+                opacity: exchangeSubmitting ? 0.7 : 1,
                 textAlign: 'center',
                 boxShadow: '0 4px 12px rgba(23,18,31,0.15)',
               }}
             >
-              Realizar Cambio de Divisas
+              {exchangeSubmitting ? 'Procesando…' : 'Realizar Cambio de Divisas'}
             </button>
           </form>
         </div>
@@ -766,6 +786,7 @@ export default function Cuentas() {
             </div>
             <button
               type="submit"
+              disabled={pocketOpSubmitting}
               style={{
                 background: '#17121F',
                 color: '#fff',
@@ -774,11 +795,12 @@ export default function Cuentas() {
                 padding: '12px',
                 fontWeight: 700,
                 fontSize: '14px',
-                cursor: 'pointer',
+                cursor: pocketOpSubmitting ? 'default' : 'pointer',
+                opacity: pocketOpSubmitting ? 0.7 : 1,
                 marginTop: '10px',
               }}
             >
-              {pocketOpType === 'deposit' ? 'Confirmar Ahorro' : 'Confirmar Retiro'}
+              {pocketOpSubmitting ? 'Procesando…' : pocketOpType === 'deposit' ? 'Confirmar Ahorro' : 'Confirmar Retiro'}
             </button>
           </form>
         </Modal>

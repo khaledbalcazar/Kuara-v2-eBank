@@ -1,48 +1,115 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBank } from '../context/BankContext';
 import { useToast } from '../context/ToastContext';
+import { api, ApiClientError } from '../api/client';
+import type { AdminRequest } from '../context/bankTypes';
 import { fmt } from '../lib/format';
 
 export default function AdminPortal() {
   const navigate = useNavigate();
-  const { state, resolveAdminRequest } = useBank();
+  const { state, loading, login, logout, isRemote, resolveAdminRequest: resolveLocal } = useBank();
   const { showToast } = useToast();
 
-  const [username, setUsername] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoggedIn, setIsLoggedIn] = useState(() => {
-    return localStorage.getItem('kuara-staff-session') === 'active';
-  });
-
+  const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState<'pending' | 'processed'>('pending');
+  const [remoteRequests, setRemoteRequests] = useState<AdminRequest[]>([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (username.trim().toLowerCase() === 'admin' && password === 'admin') {
-      setIsLoggedIn(true);
-      localStorage.setItem('kuara-staff-session', 'active');
-      showToast('Sesión de funcionario iniciada con éxito');
-    } else {
-      showToast('Credenciales incorrectas (Sugerencia: admin / admin)');
+  const isStaff = state.logged && state.profile.role === 'staff';
+
+  async function loadRemoteRequests() {
+    setLoadingRequests(true);
+    try {
+      const data = await api<AdminRequest[]>('/api/admin/requests');
+      setRemoteRequests(data);
+    } catch {
+      showToast('No se pudo cargar la bandeja de solicitudes', 'error');
     }
+    setLoadingRequests(false);
+  }
+
+  useEffect(() => {
+    if (isRemote && isStaff) loadRemoteRequests();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRemote, isStaff]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    const res = await login({ identifier: identifier.trim(), password });
+    setSubmitting(false);
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    showToast('Sesión de funcionario iniciada con éxito');
   };
 
   const handleLogout = () => {
-    setIsLoggedIn(false);
-    localStorage.removeItem('kuara-staff-session');
+    logout();
     showToast('Sesión de funcionario cerrada');
   };
 
-  const pendingRequests = state.adminRequests.filter((r) => r.estado === 'Pendiente');
-  const processedRequests = state.adminRequests.filter((r) => r.estado !== 'Pendiente');
+  const allRequests = isRemote ? remoteRequests : state.adminRequests;
+  const pendingRequests = allRequests.filter((r) => r.estado === 'Pendiente');
+  const processedRequests = allRequests.filter((r) => r.estado !== 'Pendiente');
 
-  const handleAction = (id: string, action: 'Aprobado' | 'Rechazado') => {
-    resolveAdminRequest(id, action);
+  const handleAction = async (id: string, action: 'Aprobado' | 'Rechazado') => {
+    if (isRemote) {
+      try {
+        await api(`/api/admin/requests/${id}/resolve`, { method: 'POST', body: { action } });
+        showToast(`Solicitud ${action.toLowerCase()} con éxito`);
+        loadRemoteRequests();
+      } catch (err) {
+        showToast(err instanceof ApiClientError ? err.message : 'No se pudo procesar la solicitud', 'error');
+      }
+      return;
+    }
+    resolveLocal(id, action);
     showToast(`Solicitud ${action.toLowerCase()} con éxito`);
   };
 
-  if (!isLoggedIn) {
+  if (loading) {
+    return <div style={{ minHeight: '100vh', background: '#0b0f19' }} />;
+  }
+
+  // Cuenta logueada pero sin permisos de staff: no mostramos el backoffice.
+  if (state.logged && !isStaff) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: 'radial-gradient(circle at top right, #1e1b4b, #0f172a)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px',
+          color: '#fff',
+          fontFamily: "'Plus Jakarta Sans', sans-serif",
+          textAlign: 'center',
+        }}
+      >
+        <div style={{ maxWidth: '420px' }}>
+          <div style={{ fontSize: '40px', marginBottom: '16px' }}>🔒</div>
+          <h1 style={{ fontFamily: "'Sora'", fontSize: '22px', fontWeight: 800, margin: '0 0 10px' }}>Esta cuenta no es de staff</h1>
+          <p style={{ color: '#94a3b8', fontSize: '14.5px', margin: '0 0 24px' }}>
+            {state.profile.email || state.profile.doc} inició sesión correctamente, pero no tiene permisos de funcionario en Kuara.
+          </p>
+          <button
+            onClick={handleLogout}
+            style={{ background: '#FF5A36', border: 'none', color: '#fff', padding: '12px 24px', borderRadius: '12px', fontWeight: 700, cursor: 'pointer' }}
+          >
+            Cerrar sesión e intentar con otra cuenta
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!state.logged) {
     return (
       <div
         style={{
@@ -95,14 +162,14 @@ export default function AdminPortal() {
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div>
               <label htmlFor="staff-user" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#94a3b8', marginBottom: '6px' }}>
-                Usuario Funcionario
+                Email de funcionario
               </label>
               <input
                 id="staff-user"
                 type="text"
-                placeholder="Ingresá admin"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                placeholder={isRemote ? 'staff@kuara.com.py' : 'cualquier usuario (modo demo)'}
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
                 style={{
                   width: '100%',
                   background: 'rgba(15, 23, 42, 0.6)',
@@ -118,12 +185,12 @@ export default function AdminPortal() {
 
             <div>
               <label htmlFor="staff-pass" style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#94a3b8', marginBottom: '6px' }}>
-                Contraseña de Seguridad
+                Contraseña
               </label>
               <input
                 id="staff-pass"
                 type="password"
-                placeholder="Ingresá admin"
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 style={{
@@ -141,6 +208,7 @@ export default function AdminPortal() {
 
             <button
               type="submit"
+              disabled={submitting}
               style={{
                 background: '#FF5A36',
                 color: '#fff',
@@ -149,12 +217,13 @@ export default function AdminPortal() {
                 padding: '14px',
                 fontSize: '15px',
                 fontWeight: 700,
-                cursor: 'pointer',
+                cursor: submitting ? 'default' : 'pointer',
+                opacity: submitting ? 0.7 : 1,
                 marginTop: '10px',
                 transition: 'background-color 0.2s',
               }}
             >
-              Ingresar al Backoffice
+              {submitting ? 'Ingresando…' : 'Ingresar al Backoffice'}
             </button>
           </form>
 
@@ -205,7 +274,7 @@ export default function AdminPortal() {
           <div>
             <span style={{ fontFamily: "'Sora'", fontWeight: 800, fontSize: '18px', color: '#fff' }}>Kuara Backoffice</span>
             <span style={{ fontSize: '11px', background: '#1e293b', color: '#94a3b8', padding: '2px 8px', borderRadius: '6px', marginLeft: '10px', fontWeight: 700 }}>
-              STAFF AUTORIZADO
+              {state.profile.nombre || 'STAFF AUTORIZADO'}
             </span>
           </div>
         </div>
@@ -303,7 +372,9 @@ export default function AdminPortal() {
 
           {/* List Table */}
           <div style={{ padding: '24px' }}>
-            {activeTab === 'pending' ? (
+            {loadingRequests ? (
+              <div style={{ textAlign: 'center', padding: '48px 0', color: '#94a3b8' }}>Cargando bandeja…</div>
+            ) : activeTab === 'pending' ? (
               pendingRequests.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '48px 0', color: '#94a3b8' }}>
                   <span style={{ fontSize: '32px' }}>☕</span>
@@ -393,7 +464,7 @@ export default function AdminPortal() {
               )
             ) : processedRequests.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '48px 0', color: '#94a3b8' }}>
-                <div style={{ fontWeight: 600 }}>Aún no has procesado ninguna solicitud en esta sesión.</div>
+                <div style={{ fontWeight: 600 }}>Aún no se procesó ninguna solicitud.</div>
               </div>
             ) : (
               <div style={{ overflowX: 'auto' }}>

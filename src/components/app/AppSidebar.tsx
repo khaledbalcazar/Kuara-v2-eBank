@@ -9,7 +9,7 @@ export default function AppSidebar() {
 
   const lastLogin = state.sessionLogs && state.sessionLogs.length >= 2
     ? state.sessionLogs[state.sessionLogs.length - 2]
-    : (state.sessionLogs && state.sessionLogs[0]) || '10/07/2026 09:15:33';
+    : state.sessionLogs?.[0] || 'Este es tu primer inicio de sesión';
 
   return (
     <aside
@@ -39,22 +39,14 @@ export default function AppSidebar() {
           userSelect: 'none'
         }}
       >
-        <span style={{ 
-          fontFamily: "'Sora', sans-serif", 
-          fontWeight: 950, 
-          fontSize: '27px', 
-          color: 'var(--coral)', 
-          letterSpacing: '1.5px', 
-          lineHeight: '1' 
+        <span style={{
+          fontFamily: "'Sora', sans-serif",
+          fontWeight: 950,
+          fontSize: '27px',
+          color: 'var(--coral)',
+          letterSpacing: '1.5px',
+          lineHeight: '1'
         }}>KUARA</span>
-        <span style={{ 
-          fontSize: '10px', 
-          color: 'var(--muted)', 
-          fontWeight: 800, 
-          letterSpacing: '0.8px', 
-          marginTop: '4px',
-          textTransform: 'uppercase'
-        }}>fusión sudameris</span>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -113,9 +105,12 @@ export default function AppSidebar() {
           borderRadius: '14px', 
           padding: '16px' 
         }}>
-          <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--coral)' }}>Sudameris Club 🎁</div>
-          <div style={{ fontSize: '12px', color: 'var(--ink-soft)', margin: '4px 0 12px', lineHeight: 1.4 }}>
-            Accedé a beneficios exclusivos y cashback en tus marcas favoritas.
+          <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--coral)' }}>✦ Kuara+</div>
+          <div style={{ fontFamily: "'Sora'", fontWeight: 800, fontSize: '20px', color: 'var(--ink)', margin: '4px 0 2px' }}>
+            {state.profile.puntosKuara.toLocaleString('es-PY')} pts
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--ink-soft)', margin: '0 0 12px', lineHeight: 1.4 }}>
+            Sumás puntos con cada pago y QR. Canjealos por beneficios exclusivos.
           </div>
           <button
             onClick={() => navigate('/beneficios')}
