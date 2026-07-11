@@ -5,6 +5,7 @@ import { interesPlazoFijo } from '../../lib/finance';
 import { useToast } from '../../context/ToastContext';
 import Modal from '../../components/ui/Modal';
 import ReceiptModal from '../../components/ReceiptModal';
+import { downloadCdaCertificate } from '../../lib/cdaCertificate';
 
 const TASAS: Record<number, number> = { 30: 12.5, 90: 15, 180: 17.5 };
 
@@ -93,6 +94,13 @@ export default function Inversiones() {
                     <span style={{ fontSize: '12px', fontWeight: 700, color: '#159A6B', background: 'rgba(21,154,107,.1)', padding: '5px 11px', borderRadius: '8px' }}>
                       {vencido ? 'Vencido' : 'Activo'}
                     </span>
+                    <button
+                      onClick={() => downloadCdaCertificate(p, state.profile.nombre, state.profile.doc)}
+                      title="Generar certificado CDA"
+                      style={{ background: '#FDF6F1', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '12.5px', padding: '8px 11px', borderRadius: '9px' }}
+                    >
+                      📄 CDA
+                    </button>
                     <button
                       onClick={() => setRescatePf(p)}
                       style={{ background: '#FDF6F1', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '12.5px', padding: '8px 13px', borderRadius: '9px' }}

@@ -49,9 +49,13 @@ npm test        # vitest: finance math + a real register→transfer→balance-ch
 
 ## What's real vs. what's still local-only
 
-Fully backed by the database in remote mode: accounts, movements/statements, transfers, service/QR/card payments, card freeze/limits/virtual cards, fixed-term deposits, loans (request + installments), savings pockets (cajitas), currency exchange, notifications, support tickets, staff approval workflow for limit increases / additional cards / disputed charges / manual loans.
+Fully backed by the database in remote mode: accounts, movements/statements, transfers, service/QR/card payments, card freeze/limits/virtual cards, fixed-term deposits, loans (request + installments), savings pockets (cajitas), currency exchange, notifications, support tickets, staff approval workflow for limit increases / additional cards / disputed charges / manual loans, a Kuara Empresas portal with its own accounts/login, Kuara+ points, SWIFT international wires, SIP (alias, Pagame payment requests, refunds), PIX (pay/collect by key — a real cross-account credit when the key belongs to another Kuara user), and Fondos Mutuos / Casa de Bolsa / Seguros / Ahorro Programado.
 
-Still local-only (documented, not silently broken): the "unify my old Sudameris account" marketing gimmick, and the demo's "reset data" button (there's nothing to reset once your data lives in a real database — an admin would delete the row).
+**Remote-mode-only pages**: SIP, PIX, SWIFT, Fondos Mutuos, Casa de Bolsa, Seguros, and Ahorro Programado call the API directly instead of going through `useBank()`, so they only work with a backend connected (`VITE_API_URL` set) — in the local demo mode they show a message explaining that. This was a deliberate scope cut: extending the shared local/remote interface for five new product types would have doubled the surface area for a fallback mode that exists mainly for the static GitHub Pages deploy.
+
+**Ahorro Programado has no scheduler yet**: a rule gets created, but nothing runs it automatically — there's a manual "Ejecutar ahora" button standing in for what a cron/worker would do in production. Same caveat as scheduled transfers below.
+
+Still local-only (documented, not silently broken): the demo's "reset data" button (there's nothing to reset once your data lives in a real database — an admin would delete the row).
 
 ## Structure
 
@@ -67,12 +71,14 @@ src/                        frontend
 server/                     backend
   prisma/schema.prisma        User, Account, Movement, Card, PlazoFijo, Loan, Pocket,
                                ScheduledTransfer, AdminRequest, TicketSoporte,
-                               RefreshToken, AuditLog…
+                               RefreshToken, AuditLog, PaymentRequest, ReglaAhorro,
+                               FondoHolding, Posicion, PolizaContratada…
   prisma/seed.ts               demo + staff accounts
   src/routes/                  auth, me, transfers, payments, cards, investments,
-                               loans, pockets, misc (exchange/scheduled/tickets), admin
+                               loans, pockets, misc (exchange/scheduled/tickets), admin,
+                               sip, pix, swift, productos (fondos/bolsa/seguros/ahorro)
   src/middleware/              requireAuth, requireStaff, error handler
-  src/lib/                     finance math, JWT/refresh-token helpers, audit log
+  src/lib/                     finance math, JWT/refresh-token helpers, audit log, catalogs
 ```
 
 ## Security notes for anyone taking this further toward production

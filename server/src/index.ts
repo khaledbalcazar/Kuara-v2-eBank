@@ -14,6 +14,10 @@ import { loansRouter } from './routes/loans.js';
 import { pocketsRouter } from './routes/pockets.js';
 import { miscRouter } from './routes/misc.js';
 import { adminRouter } from './routes/admin.js';
+import { sipRouter } from './routes/sip.js';
+import { pixRouter } from './routes/pix.js';
+import { swiftRouter } from './routes/swift.js';
+import { productosRouter } from './routes/productos.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -50,6 +54,10 @@ app.use('/api/loans', loansRouter);
 app.use('/api/pockets', pocketsRouter);
 app.use('/api/misc', miscRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/sip', sipRouter);
+app.use('/api/pix', pixRouter);
+app.use('/api/swift', swiftRouter);
+app.use('/api/productos', productosRouter);
 
 app.use(errorHandler);
 

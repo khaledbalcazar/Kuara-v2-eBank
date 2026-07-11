@@ -52,6 +52,11 @@ model User {
   auditLogs          AuditLog[]
   sessionLogs        SessionLog[]
   budgets            Budget[]
+  paymentRequests    PaymentRequest[]
+  reglasAhorro       ReglaAhorro[]
+  fondoHoldings      FondoHolding[]
+  posiciones         Posicion[]
+  polizas            PolizaContratada[]
 }
 
 model RefreshToken {
@@ -87,13 +92,14 @@ model SessionLog {
 }
 
 model Account {
-  id     String @id @default(uuid())
+  id     String  @id @default(uuid())
   userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   tipo   String
-  numero String @unique
+  numero String  @unique
   saldo  Float
   cur    String // 'Gs' | 'USD'
+  alias  String? @unique // usado como alias SIP / clave PIX para recibir pagos
 
   movements Movement[]
 
@@ -257,4 +263,80 @@ model Budget {
   mes      String // 'YYYY-MM'
 
   @@unique([userId, categoria, mes])
+}
+
+/// SIP "Pagame": solicitud de cobro a otra persona, identificada por alias/email/doc.
+model PaymentRequest {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId   String
+  codigo      String   @unique
+  monto       Float
+  concepto    String
+  deudor      String // a quién se le pide el pago (alias/email/doc/nombre libre)
+  estado      String   @default("Pendiente") // 'Pendiente' | 'Pagado' | 'Cancelado'
+  fecha       DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Ahorro programado: regla recurrente para depositar en una cajita de ahorro.
+model ReglaAhorro {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pocketId        String
+  accountId       String
+  monto           Float
+  frecuencia      String // 'Semanal' | 'Mensual'
+  activa          Boolean  @default(true)
+  ultimaEjecucion DateTime?
+  creada          DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Fondos mutuos: posiciones del cliente en fondos del catálogo simulado.
+model FondoHolding {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fondoId       String // ver catálogo estático en el código: conservador | moderado | agresivo
+  fondoNombre   String
+  tnaEsperada   Float
+  montoInvertido Float
+  fechaInversion DateTime @default(now())
+  estado        String   @default("Activo") // 'Activo' | 'Rescatado'
+
+  @@index([userId])
+}
+
+/// Casa de bolsa: posiciones del cliente en instrumentos del catálogo simulado.
+model Posicion {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instrumentoId   String
+  instrumentoNombre String
+  cantidad        Float
+  precioCompra    Float
+  fechaCompra     DateTime @default(now())
+  estado          String   @default("Activa") // 'Activa' | 'Vendida'
+
+  @@index([userId])
+}
+
+/// Seguros: pólizas contratadas del catálogo simulado.
+model PolizaContratada {
+  id                String   @id @default(uuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  polizaId          String
+  polizaNombre      String
+  primaMensual      Float
+  fechaContratacion DateTime @default(now())
+  estado            String   @default("Activa") // 'Activa' | 'Cancelada'
+
+  @@index([userId])
 }

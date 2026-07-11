@@ -760,6 +760,7 @@ export function LocalBankProvider({ children }: { children: ReactNode }) {
     state,
     loading: false,
     isRemote: false,
+    refresh: async () => {},
     tokenCode,
     tokenTimeLeft,
     login: async () => {

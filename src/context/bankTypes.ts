@@ -9,6 +9,7 @@ export interface Account {
   numero: string;
   saldo: number;
   cur: Currency;
+  alias?: string;
 }
 
 export interface Movement {
@@ -177,6 +178,8 @@ export interface BankContextValue {
   tokenCode: string;
   tokenTimeLeft: number;
   isRemote: boolean;
+  /** Refresca el estado compartido (cuentas, movimientos, etc.) desde el backend. Pensado para páginas que mutan datos llamando directamente a la API en vez de pasar por una acción de este contexto. No-op en modo demo local. */
+  refresh: () => Promise<void>;
   login: (args: LoginArgs) => Promise<VoidResult>;
   register: (args: {
     nombre: string;

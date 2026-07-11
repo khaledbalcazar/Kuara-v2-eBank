@@ -92,6 +92,7 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
     state,
     loading,
     isRemote: true,
+    refresh: refreshState,
     tokenCode,
     tokenTimeLeft,
     login: async ({ identifier, password }) => {

@@ -56,7 +56,7 @@ export async function getFullState(userId: string) {
       dailyUsd: user.dailyUsd,
       monthlyUsd: user.monthlyUsd,
     },
-    accounts: user.accounts.map((a) => ({ id: a.id, tipo: a.tipo, numero: a.numero, saldo: a.saldo, cur: a.cur })),
+    accounts: user.accounts.map((a) => ({ id: a.id, tipo: a.tipo, numero: a.numero, saldo: a.saldo, cur: a.cur, alias: a.alias ?? undefined })),
     movements: movements.map((m) => ({
       id: m.id,
       accountId: m.accountId,
