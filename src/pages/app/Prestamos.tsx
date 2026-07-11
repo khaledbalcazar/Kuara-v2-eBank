@@ -122,8 +122,8 @@ export default function Prestamos() {
     return schedule;
   };
 
-  const pagarCuota = (id: string) => {
-    const res = payLoanCuota(id);
+  const pagarCuota = async (id: string) => {
+    const res = await payLoanCuota(id);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -131,9 +131,9 @@ export default function Prestamos() {
     setReceipt(res.receipt);
   };
 
-  const solicitar = () => {
+  const solicitar = async () => {
     if (selectedProduct === 'personal') {
-      const res = requestLoan({ monto, meses });
+      const res = await requestLoan({ monto, meses });
       if (!res.ok) {
         showToast(res.error, 'error');
         return;

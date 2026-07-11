@@ -254,9 +254,9 @@ export default function Resumen() {
                       return;
                     }
                     setIsUnifying(true);
-                    setTimeout(() => {
+                    setTimeout(async () => {
                       setIsUnifying(false);
-                      const res = unifySudamerisAccount(sudamerisAccNum);
+                      const res = await unifySudamerisAccount(sudamerisAccNum);
                       if (res.ok) {
                         setReceipt(res.receipt);
                         setUnificationOpen(false);
@@ -604,7 +604,7 @@ export default function Resumen() {
                         </div>
                         
                         <button
-                          onClick={() => {
+                          onClick={async () => {
                             if (!state.autoToken) {
                               const token = prompt('Para pagar ' + v.nombre + ', ingresá tu Token de Seguridad de 6 dígitos:');
                               if (token === null) return;
@@ -612,7 +612,7 @@ export default function Resumen() {
                                 showToast('Debés ingresar tu token para continuar', 'error');
                                 return;
                               }
-                              const res = payVencimiento(v.id, token);
+                              const res = await payVencimiento(v.id, token);
                               if (res.ok) {
                                 setReceipt(res.receipt);
                                 showToast('¡Servicio pagado correctamente! ⚡');
@@ -620,7 +620,7 @@ export default function Resumen() {
                                 showToast(res.error, 'error');
                               }
                             } else {
-                              const res = payVencimiento(v.id);
+                              const res = await payVencimiento(v.id);
                               if (res.ok) {
                                 setReceipt(res.receipt);
                                 showToast('¡Servicio pagado correctamente! ⚡');
@@ -805,20 +805,22 @@ export default function Resumen() {
 
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const amt = parseFloat(sidebarExchangeAmount);
                     if (isNaN(amt) || amt <= 0) {
                       showToast('Ingresá un monto válido', 'error');
                       return;
                     }
 
-                    const fromId = sidebarExchangeType === 'buy' ? 'ca' : 'usd';
-                    const toId = sidebarExchangeType === 'buy' ? 'usd' : 'ca';
+                    const usdId = state.accounts.find((a) => a.cur === 'USD')?.id ?? 'usd';
+                    const gsId = state.accounts.find((a) => a.cur === 'Gs')?.id ?? 'ca';
+                    const fromId = sidebarExchangeType === 'buy' ? gsId : usdId;
+                    const toId = sidebarExchangeType === 'buy' ? usdId : gsId;
                     const rate = sidebarExchangeType === 'buy' ? 7580 : 7500;
                     const delivering = amt;
                     const receiving = sidebarExchangeType === 'buy' ? Math.round((delivering / 7580) * 100) / 100 : Math.round(delivering * 7500);
 
-                    const res = exchangeCurrency({
+                    const res = await exchangeCurrency({
                       fromId,
                       toId,
                       amountFrom: delivering,

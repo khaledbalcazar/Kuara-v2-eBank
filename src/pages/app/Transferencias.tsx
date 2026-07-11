@@ -36,11 +36,11 @@ export default function Transferencias() {
 
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
 
-  const account = state.accounts.find((a) => a.id === tfAccount)!;
-  const isUsd = account.cur === 'USD';
+  const account = state.accounts.find((a) => a.id === tfAccount) ?? state.accounts[0];
+  const isUsd = account?.cur === 'USD';
   const amountNum = isUsd ? parseUsd(tfAmount) : parseGs(tfAmount);
 
-  const handleTransferSubmit = (e: React.FormEvent) => {
+  const handleTransferSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (amountNum <= 0) {
       showToast('Ingresá un monto de transferencia válido', 'error');
@@ -53,7 +53,7 @@ export default function Transferencias() {
         showToast('Elegí una fecha futura para programar la transferencia', 'error');
         return;
       }
-      const res = scheduleTransfer({
+      const res = await scheduleTransfer({
         fromId: tfAccount,
         to: tfTo,
         amount: amountNum,
@@ -79,7 +79,7 @@ export default function Transferencias() {
         return;
       }
 
-      const res = transfer({
+      const res = await transfer({
         fromId: tfAccount,
         to: tfTo,
         amount: amountNum,

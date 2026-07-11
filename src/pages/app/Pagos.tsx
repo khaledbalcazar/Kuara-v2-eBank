@@ -46,13 +46,13 @@ export default function Pagos() {
     setDeuda(monto);
   };
 
-  const pagar = () => {
+  const pagar = async () => {
     if (!service || deuda === null) return;
     if (!state.autoToken && !payToken.trim()) {
       showToast('Ingresá tu Token de Seguridad de 6 dígitos para autorizar', 'error');
       return;
     }
-    const res = payService({ icon: service[0], nombre: service[1], ref: nis.trim(), amount: deuda, token: state.autoToken ? undefined : payToken });
+    const res = await payService({ icon: service[0], nombre: service[1], ref: nis.trim(), amount: deuda, token: state.autoToken ? undefined : payToken });
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -61,8 +61,8 @@ export default function Pagos() {
     setReceipt(res.receipt);
   };
 
-  const pagarVencimiento = (id: string) => {
-    const res = payVencimiento(id, tokenCode);
+  const pagarVencimiento = async (id: string) => {
+    const res = await payVencimiento(id, tokenCode);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;

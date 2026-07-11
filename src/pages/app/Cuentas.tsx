@@ -91,7 +91,7 @@ export default function Cuentas() {
     showToast('¡Meta de ahorro creada con éxito! 🎉');
   };
 
-  const handlePocketOperation = (e: React.FormEvent) => {
+  const handlePocketOperation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePocketId) return;
     const amountNum = parseGs(pocketAmount);
@@ -101,14 +101,14 @@ export default function Cuentas() {
     }
 
     if (pocketOpType === 'deposit') {
-      const res = addMoneyToPocket(activePocketId, amountNum, pocketSourceAccount);
+      const res = await addMoneyToPocket(activePocketId, amountNum, pocketSourceAccount);
       if (!res.ok) {
         showToast(res.error, 'error');
         return;
       }
       setReceipt(res.receipt);
     } else {
-      const res = withdrawMoneyFromPocket(activePocketId, amountNum, pocketSourceAccount);
+      const res = await withdrawMoneyFromPocket(activePocketId, amountNum, pocketSourceAccount);
       if (!res.ok) {
         showToast(res.error, 'error');
         return;
@@ -154,7 +154,7 @@ export default function Cuentas() {
     }
   }, [exchangeAmount, exchangeType]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleExchange = (e: React.FormEvent) => {
+  const handleExchange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!exchangeAmount || parseFloat(exchangeAmount) <= 0) {
       showToast('Ingresá un monto de cambio válido', 'error');
@@ -166,10 +166,12 @@ export default function Cuentas() {
     }
 
     const { delivering, receiving, rate } = calculatedEstimate;
-    const fromId = exchangeType === 'buy' ? exchangeFromAcc : 'usd';
-    const toId = exchangeType === 'buy' ? 'usd' : exchangeFromAcc;
+    const usdAccountId = state.accounts.find((a) => a.cur === 'USD')?.id ?? 'usd';
+    const gsAccountId = state.accounts.find((a) => a.id === exchangeFromAcc)?.id ?? state.accounts.find((a) => a.cur === 'Gs')?.id ?? exchangeFromAcc;
+    const fromId = exchangeType === 'buy' ? gsAccountId : usdAccountId;
+    const toId = exchangeType === 'buy' ? usdAccountId : gsAccountId;
 
-    const res = exchangeCurrency({
+    const res = await exchangeCurrency({
       fromId,
       toId,
       amountFrom: delivering,

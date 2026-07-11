@@ -17,7 +17,7 @@ const inputStyle = {
 export default function Tarjetas() {
   const { state, payCard, toggleFrozen, toggleExterior, createVirtualCard } = useBank();
   const { showToast } = useToast();
-  const black = state.cards.find((c) => c.id === 'black')!;
+  const black = state.cards.find((c) => c.tipo === 'Crédito') ?? state.cards[0];
 
   const [payOpen, setPayOpen] = useState(false);
   const [payMode, setPayMode] = useState<'total' | 'minimo' | 'otro'>('total');
@@ -50,8 +50,8 @@ export default function Tarjetas() {
   const minimo = Math.round(black.saldo * 0.1);
   const payAmount = payMode === 'total' ? black.saldo : payMode === 'minimo' ? minimo : parseGs(payOther);
 
-  const handlePay = () => {
-    const res = payCard({ cardId: 'black', amount: payAmount, fromId: payFrom });
+  const handlePay = async () => {
+    const res = await payCard({ cardId: black.id, amount: payAmount, fromId: payFrom });
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -157,8 +157,8 @@ export default function Tarjetas() {
             </div>
           ))}
           <button
-            onClick={() => {
-              const card = createVirtualCard();
+            onClick={async () => {
+              const card = await createVirtualCard();
               showToast('Tarjeta virtual •••• ' + card.last4 + ' creada');
             }}
             style={{

@@ -15,7 +15,7 @@ const inputStyle = {
 
 export default function OnboardingModal() {
   const { open, step, setStep, closeAbrir } = useOnboarding();
-  const { login } = useBank();
+  const { register } = useBank();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -46,8 +46,8 @@ export default function OnboardingModal() {
       return;
     }
     if (step === 2) {
-      if (pass1.length < 6) {
-        setError('La contraseña debe tener al menos 6 caracteres.');
+      if (pass1.length < 8) {
+        setError('La contraseña debe tener al menos 8 caracteres.');
         return;
       }
       if (pass1 !== pass2) {
@@ -107,9 +107,18 @@ export default function OnboardingModal() {
               Tu cuenta ya está lista y tu CBU fue generado. Ya podés ingresar a la banca web.
             </p>
             <button
-              onClick={() => {
+              onClick={async () => {
+                const res = await register({
+                  nombre: email.split('@')[0] || 'Cliente Kuara',
+                  doc: cedula,
+                  email,
+                  password: pass1,
+                });
+                if (!res.ok) {
+                  showToast(res.error, 'error');
+                  return;
+                }
                 closeAbrir();
-                login();
                 navigate('/app/resumen');
                 showToast('Tu cuenta Kuara ya está activa 🎉');
               }}

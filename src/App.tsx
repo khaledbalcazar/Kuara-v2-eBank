@@ -23,6 +23,7 @@ import Beneficios from './pages/public/Beneficios';
 import Nosotros from './pages/public/Nosotros';
 import Ayuda from './pages/public/Ayuda';
 import Login from './pages/Login';
+import Registro from './pages/Registro';
 
 import AppResumen from './pages/app/Resumen';
 import AppCuentas from './pages/app/Cuentas';
@@ -47,7 +48,8 @@ function ScrollToTop() {
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { state } = useBank();
+  const { state, loading } = useBank();
+  if (loading) return <div style={{ minHeight: '100vh' }} />;
   if (!state.logged) return <Navigate to="/login" replace />;
   return children;
 }
@@ -70,6 +72,7 @@ function AppRoutes() {
         </Route>
 
         <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Registro />} />
 
         <Route
           path="/app"

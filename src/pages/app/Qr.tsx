@@ -71,9 +71,9 @@ export default function Qr() {
     setCodigo('');
   };
 
-  const pagar = () => {
+  const pagar = async () => {
     if (!cobro) return;
-    const res = qrPay({ merchant: cobro.merchant, amount: cobro.amount, fromId: payFrom });
+    const res = await qrPay({ merchant: cobro.merchant, amount: cobro.amount, fromId: payFrom });
     if (!res.ok) {
       showToast(res.error, 'error');
       return;

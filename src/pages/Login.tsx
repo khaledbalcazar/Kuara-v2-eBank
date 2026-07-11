@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useOnboarding } from '../context/OnboardingContext';
 import { useBank } from '../context/BankContext';
 import { useToast } from '../context/ToastContext';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { openAbrir } = useOnboarding();
   const { login } = useBank();
   const { showToast } = useToast();
   const [docType, setDocType] = useState('CI');
@@ -19,7 +17,9 @@ export default function Login() {
     window.scrollTo(0, 0);
   };
 
-  const doLogin = () => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const doLogin = async () => {
     const userVal = loginUser.trim();
     if (!userVal) {
       showToast('Por favor, ingresá tu documento o usuario', 'error');
@@ -57,17 +57,27 @@ export default function Login() {
       showToast('Ingresá tu contraseña (mín. 4 caracteres)', 'error');
       return;
     }
-    login();
+    setSubmitting(true);
+    const res = await login({ identifier: userVal, password: loginPass });
+    setSubmitting(false);
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
     navigate('/app/resumen');
-    showToast('¡Bienvenida de nuevo, Camila!');
+    showToast('¡Bienvenido/a de nuevo!');
   };
 
   const doBiometria = () => {
     if (bioScanning) return;
     setBioScanning(true);
-    setTimeout(() => {
+    setTimeout(async () => {
       setBioScanning(false);
-      login();
+      const res = await login({ identifier: loginUser.trim() || 'biometria', password: 'biometria' });
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
+      }
       navigate('/app/resumen');
       showToast('Identidad verificada con biometría ✓');
     }, 1400);
@@ -177,9 +187,10 @@ export default function Login() {
           </div>
           <button
             onClick={doLogin}
-            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontSize: '15.5px', fontWeight: 700, padding: '15px', borderRadius: '12px', boxShadow: '0 10px 24px rgba(255,90,54,.32)' }}
+            disabled={submitting}
+            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, color: '#fff', fontSize: '15.5px', fontWeight: 700, padding: '15px', borderRadius: '12px', boxShadow: '0 10px 24px rgba(255,90,54,.32)' }}
           >
-            Ingresar
+            {submitting ? 'Ingresando…' : 'Ingresar'}
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '22px 0', color: '#9a939f', fontSize: '13px' }}>
             <div style={{ flex: 1, height: '1px', background: 'rgba(23,18,31,.1)' }} />o
@@ -200,7 +211,7 @@ export default function Login() {
           </button>
           <p style={{ textAlign: 'center', fontSize: '13.5px', color: '#6B6473', marginTop: '26px' }}>
             ¿Todavía no tenés cuenta?{' '}
-            <span onClick={openAbrir} style={{ fontWeight: 700, color: '#E8482A', cursor: 'pointer' }}>
+            <span onClick={() => navigate('/registro')} style={{ fontWeight: 700, color: '#E8482A', cursor: 'pointer' }}>
               Abrila en 5 minutos
             </span>
           </p>

@@ -26,12 +26,12 @@ export default function Inversiones() {
   const montoNum = parseGs(monto);
   const interesNuevo = interesPlazoFijo(montoNum, TASAS[dias], dias);
 
-  const constituir = () => {
+  const constituir = async () => {
     if (!state.autoToken && !pfToken.trim()) {
       showToast('Ingresá tu Token de Seguridad de 6 dígitos para autorizar', 'error');
       return;
     }
-    const res = createPlazoFijo({ monto: montoNum, dias, tna: TASAS[dias], token: state.autoToken ? undefined : pfToken });
+    const res = await createPlazoFijo({ monto: montoNum, dias, tna: TASAS[dias], token: state.autoToken ? undefined : pfToken });
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -42,9 +42,9 @@ export default function Inversiones() {
     setReceipt(res.receipt);
   };
 
-  const confirmarRescate = () => {
+  const confirmarRescate = async () => {
     if (!rescatePf) return;
-    const res = rescatarPlazo(rescatePf.id);
+    const res = await rescatarPlazo(rescatePf.id);
     setRescatePf(null);
     if (!res.ok) {
       showToast(res.error, 'error');
