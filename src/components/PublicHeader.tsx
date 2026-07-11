@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { navList } from '../data/mockData';
 import { useOnboarding } from '../context/OnboardingContext';
 import { useBank } from '../context/BankContext';
+import Logo from './Logo';
 
 export default function PublicHeader() {
   const navigate = useNavigate();
@@ -25,22 +26,8 @@ export default function PublicHeader() {
       }}
     >
       <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '0 24px', height: '72px', display: 'flex', alignItems: 'center', gap: '28px' }}>
-        <div onClick={goHome} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 'none' }}>
-          <div
-            style={{
-              width: '34px',
-              height: '34px',
-              borderRadius: '11px',
-              background: '#FF5A36',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 6px 16px rgba(255,90,54,.4)',
-            }}
-          >
-            <div style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#fff' }} />
-          </div>
-          <span style={{ fontFamily: "'Sora'", fontWeight: 800, fontSize: '22px', letterSpacing: '-.02em' }}>Kuara</span>
+        <div style={{ flex: 'none' }}>
+          <Logo size={34} withWordmark onClick={goHome} />
         </div>
         <nav className="k-desknav" style={{ display: 'flex', gap: '4px', marginLeft: '8px' }}>
           {navList.map(([label, path]) => (

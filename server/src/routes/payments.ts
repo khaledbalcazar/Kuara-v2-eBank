@@ -4,7 +4,7 @@ import { prisma } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncRoute, ApiError } from '../middleware/errorHandler.js';
 import { assertSecurityToken } from '../lib/securityToken.js';
-import { audit, nextOpNumber, notify } from '../lib/audit.js';
+import { audit, awardPoints, nextOpNumber, notify } from '../lib/audit.js';
 import { sipapRef } from '../lib/finance.js';
 
 export const paymentsRouter = Router();
@@ -40,6 +40,7 @@ paymentsRouter.post(
         data: { accountId: acc.id, d: body.nombre + ' — Factura', c: 'Servicios', m: -body.amount, cur: 'Gs', ic: body.icon },
       });
       const nro = await nextOpNumber(tx, userId);
+      await awardPoints(tx, userId, body.amount);
       await notify(tx, userId, `Pagaste tu factura de ${body.nombre}.`);
       await audit(tx, userId, 'pay_service', `${body.nombre} (${body.ref}): ${body.amount} Gs`, req.ip);
 
@@ -132,6 +133,7 @@ paymentsRouter.post(
       await tx.account.update({ where: { id: acc.id }, data: { saldo: { decrement: body.amount } } });
       await tx.movement.create({ data: { accountId: acc.id, d: body.merchant, c: 'Pago QR', m: -body.amount, cur: 'Gs', ic: '▦' } });
       const nro = await nextOpNumber(tx, userId);
+      await awardPoints(tx, userId, body.amount);
       await notify(tx, userId, `Pagaste con QR en ${body.merchant}.`);
       await audit(tx, userId, 'pay_qr', `${body.merchant}: ${body.amount} Gs`, req.ip);
 

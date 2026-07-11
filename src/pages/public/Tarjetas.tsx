@@ -1,5 +1,34 @@
 import ProductHero from '../../components/ui/ProductHero';
 import FeatureGrid from '../../components/ui/FeatureGrid';
+import CardVisual from '../../components/CardVisual';
+import type { Card } from '../../context/bankTypes';
+
+const showcaseCards: Card[] = [
+  {
+    id: 'showcase-black',
+    red: 'VISA',
+    nombre: 'Kuara Black',
+    last4: '4417',
+    tipo: 'Crédito',
+    saldo: 0,
+    venc: '12/29',
+    bg: 'linear-gradient(135deg,#17121F,#3a2d4d)',
+    frozen: false,
+    exterior: true,
+  },
+  {
+    id: 'showcase-debito',
+    red: 'Mastercard',
+    nombre: 'Kuara Débito',
+    last4: '8820',
+    tipo: 'Débito',
+    saldo: 0,
+    venc: '08/28',
+    bg: 'linear-gradient(135deg,#FF5A36,#FF8A4C)',
+    frozen: false,
+    exterior: false,
+  },
+];
 
 export default function Tarjetas() {
   return (
@@ -11,26 +40,9 @@ export default function Tarjetas() {
         cta="Pedir mi tarjeta"
       />
       <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '70px 24px 30px', display: 'flex', gap: '30px', justifyContent: 'center', flexWrap: 'wrap' }}>
-        {[
-          ['linear-gradient(135deg,#17121F,#3a2d4d)', 'Kuara Black', 'VISA', 'Crédito'],
-          ['linear-gradient(135deg,#FF5A36,#FF8A4C)', 'Kuara Débito', 'Mastercard', 'Débito'],
-        ].map((c, i) => (
-          <div
-            key={i}
-            style={{ width: '330px', height: '200px', borderRadius: '20px', background: c[0], color: '#fff', padding: '26px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 24px 50px rgba(23,18,31,.28)' }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontFamily: "'Sora'", fontWeight: 800, fontSize: '19px' }}>Kuara</span>
-              <span style={{ fontSize: '12px', opacity: 0.8, fontWeight: 700 }}>{c[3]}</span>
-            </div>
-            <div style={{ width: '44px', height: '32px', borderRadius: '7px', background: 'rgba(255,255,255,.35)' }} />
-            <div>
-              <div style={{ fontSize: '17px', letterSpacing: '.14em', fontWeight: 600 }}>•••• •••• •••• {i ? '8820' : '4417'}</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '10px', fontSize: '13px', opacity: 0.9 }}>
-                <span>{c[1]}</span>
-                <span style={{ fontWeight: 800, fontStyle: 'italic' }}>{c[2]}</span>
-              </div>
-            </div>
+        {showcaseCards.map((c) => (
+          <div key={c.id} style={{ width: '330px' }}>
+            <CardVisual card={c} />
           </div>
         ))}
       </div>

@@ -46,6 +46,7 @@ export async function getFullState(userId: string) {
       tipoCuenta: user.tipoCuenta as 'personal' | 'empresa',
       razonSocial: user.razonSocial ?? undefined,
       ruc: user.ruc ?? undefined,
+      puntosKuara: user.puntosKuara,
     },
     autoToken: user.autoToken,
     opCounter: user.opCounter,

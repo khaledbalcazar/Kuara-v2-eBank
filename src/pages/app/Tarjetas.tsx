@@ -4,6 +4,7 @@ import { fmt, fmtInputGs, fmtWhen, parseGs } from '../../lib/format';
 import { useToast } from '../../context/ToastContext';
 import Modal from '../../components/ui/Modal';
 import ReceiptModal from '../../components/ReceiptModal';
+import CardVisual from '../../components/CardVisual';
 
 const inputStyle = {
   width: '100%',
@@ -89,56 +90,11 @@ export default function Tarjetas() {
         <div>
           {state.cards.map((c) => (
             <div key={c.id} style={{ position: 'relative', maxWidth: '360px', marginBottom: '18px' }}>
-              <div
-                style={{
-                  width: '100%',
-                  height: '210px',
-                  borderRadius: '20px',
-                  background: c.bg,
-                  color: '#fff',
-                  padding: '26px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: '0 20px 44px rgba(23,18,31,.24)',
-                  filter: c.frozen ? 'grayscale(.85) brightness(.75)' : 'none',
-                  transition: 'filter .25s',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontFamily: "'Sora'", fontWeight: 800, fontSize: '18px' }}>Kuara</span>
-                  <span style={{ fontSize: '12px', opacity: 0.85, fontWeight: 700 }}>{c.tipo}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ width: '44px', height: '32px', borderRadius: '7px', background: 'rgba(255,255,255,.35)' }} />
-                  {c.tipo === 'Virtual' && (
-                    <div style={{ 
-                      background: 'rgba(0,0,0,0.3)', 
-                      padding: '4px 10px', 
-                      borderRadius: '8px', 
-                      fontSize: '11px', 
-                      fontWeight: 800,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      border: '1px solid rgba(255,255,255,0.1)'
-                    }}>
-                      <span style={{ opacity: 0.9 }}>CVV:</span>
-                      <span style={{ fontFamily: 'monospace', letterSpacing: '1px', color: '#10b981', background: '#ffffff', padding: '1px 6px', borderRadius: '4px', fontSize: '12px', fontWeight: 900 }}>
-                        {cvvCode}
-                      </span>
-                      <span style={{ fontSize: '9px', opacity: 0.8 }}>{cvvTimeLeft}s</span>
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <div style={{ fontSize: '17px', letterSpacing: '.14em' }}>•••• •••• •••• {c.last4}</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '13px', opacity: 0.9 }}>
-                    <span>{c.nombre}</span>
-                    <span style={{ fontWeight: 800, fontStyle: 'italic' }}>{c.red}</span>
-                  </div>
-                </div>
-              </div>
+              <CardVisual
+                card={c}
+                puntosKuara={c.tipo === 'Crédito' ? state.profile.puntosKuara : undefined}
+                cvv={c.tipo === 'Virtual' ? { code: cvvCode, secondsLeft: cvvTimeLeft } : undefined}
+              />
               {c.frozen && (
                 <div
                   style={{
@@ -158,6 +114,22 @@ export default function Tarjetas() {
                   ❄️ Congelada
                 </div>
               )}
+              <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                <button
+                  onClick={() => showToast(c.nombre + ' agregada a Apple Pay ✓')}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: '#000', color: '#fff', border: 'none', borderRadius: '9px', padding: '9px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 2c.1 1.1-.3 2.2-1 3-.7.8-1.9 1.4-3 1.3-.1-1 .4-2.1 1-2.8.8-.9 2-1.5 3-1.5zm2.9 17.1c-.5 1.1-1.1 2.2-2 3.1-.9 1-1.8 2-3.1 2-1.2 0-1.6-.8-3-.8s-1.9.8-3 .8c-1.3 0-2.3-1.1-3.2-2.1-1.9-2.2-3.4-6.2-1.4-9 1-1.4 2.6-2.2 4.2-2.2 1.2 0 2.3.8 3 .8.7 0 2-.9 3.4-.8.6 0 2.3.2 3.4 1.8-3.1 1.7-2.6 6 0 6.4z" /></svg>
+                  Apple Pay
+                </button>
+                <button
+                  onClick={() => showToast(c.nombre + ' agregada a Google Pay ✓')}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: '#fff', color: '#3c4043', border: '1.5px solid rgba(23,18,31,.14)', borderRadius: '9px', padding: '9px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" /><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.1-4 1.1-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.3 21.3 7.3 24 12 24z" /><path fill="#FBBC05" d="M5.4 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.4C.5 8.3 0 10.1 0 12s.5 3.7 1.4 5.4l4-3.1z" /><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.4 6.6l4 3.1c.9-2.8 3.5-4.9 6.6-4.9z" /></svg>
+                  Google Pay
+                </button>
+              </div>
             </div>
           ))}
           <button
@@ -191,31 +163,33 @@ export default function Tarjetas() {
           </button>
         </div>
         <div>
-          <div style={{ background: '#fff', border: '1px solid rgba(23,18,31,.07)', borderRadius: '20px', padding: '26px', marginBottom: '18px' }}>
-            <div style={{ fontWeight: 700, fontSize: '16px', marginBottom: '4px' }}>Kuara Black · Crédito</div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', margin: '12px 0' }}>
-              <div>
-                <div style={{ fontSize: '13px', color: '#6B6473' }}>Saldo del período</div>
-                <div style={{ fontFamily: "'Sora'", fontSize: '28px', fontWeight: 800 }}>{fmt(black.saldo, 'Gs')}</div>
+          {black.tipo === 'Crédito' && (
+            <div style={{ background: '#fff', border: '1px solid rgba(23,18,31,.07)', borderRadius: '20px', padding: '26px', marginBottom: '18px' }}>
+              <div style={{ fontWeight: 700, fontSize: '16px', marginBottom: '4px' }}>{black.nombre} · Crédito</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', margin: '12px 0' }}>
+                <div>
+                  <div style={{ fontSize: '13px', color: '#6B6473' }}>Saldo del período</div>
+                  <div style={{ fontFamily: "'Sora'", fontSize: '28px', fontWeight: 800 }}>{fmt(black.saldo, 'Gs')}</div>
+                </div>
+                <div style={{ textAlign: 'right', fontSize: '13px', color: '#6B6473' }}>
+                  Límite {fmt(black.limite ?? 0, 'Gs')}
+                  <br />
+                  Cierre {black.cierre}
+                </div>
               </div>
-              <div style={{ textAlign: 'right', fontSize: '13px', color: '#6B6473' }}>
-                Límite {fmt(black.limite ?? 0, 'Gs')}
-                <br />
-                Cierre {black.cierre}
+              <div style={{ height: '8px', background: '#FDF6F1', borderRadius: '5px', overflow: 'hidden' }}>
+                <div style={{ width: usoLimite + '%', height: '100%', background: '#FF5A36', transition: 'width .3s' }} />
               </div>
+              <button
+                onClick={() => (black.saldo > 0 ? setPayOpen(true) : showToast('No tenés saldo pendiente 🎉'))}
+                style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '14.5px', padding: '13px', borderRadius: '11px', marginTop: '18px' }}
+              >
+                Pagar tarjeta
+              </button>
             </div>
-            <div style={{ height: '8px', background: '#FDF6F1', borderRadius: '5px', overflow: 'hidden' }}>
-              <div style={{ width: usoLimite + '%', height: '100%', background: '#FF5A36', transition: 'width .3s' }} />
-            </div>
-            <button
-              onClick={() => (black.saldo > 0 ? setPayOpen(true) : showToast('No tenés saldo pendiente 🎉'))}
-              style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '14.5px', padding: '13px', borderRadius: '11px', marginTop: '18px' }}
-            >
-              Pagar tarjeta
-            </button>
-          </div>
+          )}
           <div style={{ background: '#fff', border: '1px solid rgba(23,18,31,.07)', borderRadius: '20px', padding: '22px' }}>
-            <div style={{ fontWeight: 700, fontSize: '15px', marginBottom: '12px' }}>Controles — Kuara Black</div>
+            <div style={{ fontWeight: 700, fontSize: '15px', marginBottom: '12px' }}>Controles — {black.nombre}</div>
             {[
               ['❄️', black.frozen ? 'Descongelar tarjeta' : 'Congelar tarjeta', () => toggleFrozen(black.id), black.frozen ? 'Congelada' : 'Activa'],
               ['🔢', 'Cambiar PIN', () => setPinOpen(true), ''],
@@ -254,7 +228,7 @@ export default function Tarjetas() {
 
       {payOpen && (
         <Modal onClose={() => setPayOpen(false)} width={440}>
-          <h3 style={{ fontFamily: "'Sora'", fontSize: '22px', fontWeight: 800, margin: '0 0 18px' }}>Pagar Kuara Black</h3>
+          <h3 style={{ fontFamily: "'Sora'", fontSize: '22px', fontWeight: 800, margin: '0 0 18px' }}>Pagar {black.nombre}</h3>
           {[
             ['total', 'Pago total', black.saldo],
             ['minimo', 'Pago mínimo (10%)', minimo],
@@ -326,7 +300,7 @@ export default function Tarjetas() {
       {pinOpen && (
         <Modal onClose={() => setPinOpen(false)} width={400}>
           <h3 style={{ fontFamily: "'Sora'", fontSize: '22px', fontWeight: 800, margin: '0 0 6px' }}>Cambiar PIN</h3>
-          <p style={{ fontSize: '14px', color: '#6B6473', margin: '0 0 18px' }}>Elegí un PIN de 4 dígitos para tu Kuara Black.</p>
+          <p style={{ fontSize: '14px', color: '#6B6473', margin: '0 0 18px' }}>Elegí un PIN de 4 dígitos para tu {black.nombre}.</p>
           <label style={{ fontSize: '13px', fontWeight: 700, color: '#3a3342' }}>Nuevo PIN</label>
           <input value={pin1} onChange={(e) => setPin1(e.target.value.replace(/\D/g, '').slice(0, 4))} type="password" inputMode="numeric" placeholder="••••" style={{ ...inputStyle, marginBottom: '14px' }} />
           <label style={{ fontSize: '13px', fontWeight: 700, color: '#3a3342' }}>Repetir PIN</label>

@@ -53,6 +53,7 @@ function seed(): BankState {
       // se marca 'staff' para que el panel /admin siga siendo explorable.
       role: 'staff',
       tipoCuenta: 'personal',
+      puntosKuara: 12480,
     },
     accounts: [
       { id: 'ca', tipo: 'Caja de ahorro', numero: 'ES 0012-4458-9', saldo: 12840500, cur: 'Gs' },
@@ -166,6 +167,9 @@ function load(): BankState {
             { id: 't2', tipo: 'Nueva Chequera', detalle: 'Solicitud de chequera corporativa de 50 hojas.', fecha: Date.now() - 3600000 * 24 * 1, estado: 'En Proceso' },
           ];
         }
+        if (parsed.profile.tipoCuenta === undefined) parsed.profile.tipoCuenta = 'personal';
+        if (parsed.profile.role === undefined) parsed.profile.role = 'staff';
+        if (parsed.profile.puntosKuara === undefined) parsed.profile.puntosKuara = 12480;
         return parsed;
       }
     }
@@ -293,6 +297,7 @@ export function LocalBankProvider({ children }: { children: ReactNode }) {
       accounts: debit(s, fromId, amount),
       movements: [mov(fromId, nombre + ' — Factura', 'Servicios', -amount, 'Gs', icon), ...s.movements],
       notifs: [notif('Pagaste tu factura de ' + nombre + '.'), ...s.notifs],
+      profile: { ...s.profile, puntosKuara: s.profile.puntosKuara + Math.floor(amount / 10000) },
     });
     return { ok: true, receipt };
   };
@@ -345,6 +350,7 @@ export function LocalBankProvider({ children }: { children: ReactNode }) {
       accounts: debit(s, fromId, amount),
       movements: [mov(fromId, merchant, 'Pago QR', -amount, 'Gs', '▦'), ...s.movements],
       notifs: [notif('Pagaste con QR en ' + merchant + '.'), ...s.notifs],
+      profile: { ...s.profile, puntosKuara: s.profile.puntosKuara + Math.floor(amount / 10000) },
     });
     return { ok: true, receipt };
   };

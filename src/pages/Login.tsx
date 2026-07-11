@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBank } from '../context/BankContext';
 import { useToast } from '../context/ToastContext';
+import Logo from '../components/Logo';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -68,11 +69,8 @@ export default function Login() {
             filter: 'blur(20px)',
           }}
         />
-        <div onClick={goHome} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', position: 'relative', zIndex: 2 }}>
-          <div style={{ width: '34px', height: '34px', borderRadius: '11px', background: '#FF5A36', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#fff' }} />
-          </div>
-          <span style={{ fontFamily: "'Sora'", fontWeight: 800, fontSize: '22px' }}>Kuara</span>
+        <div style={{ position: 'relative', zIndex: 2 }}>
+          <Logo size={34} withWordmark wordmarkColor="#fff" onClick={goHome} />
         </div>
         <div style={{ marginTop: 'auto', position: 'relative', zIndex: 2 }}>
           <div style={{ fontFamily: "'Sora'", fontSize: '44px', fontWeight: 800, lineHeight: 1.08, letterSpacing: '-.02em', maxWidth: '440px' }}>

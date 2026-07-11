@@ -1,3 +1,5 @@
+import Logo from './Logo';
+
 export default function PublicFooter() {
   return (
     <footer style={{ background: '#17121F', color: '#fff', marginTop: 0 }}>
@@ -6,11 +8,8 @@ export default function PublicFooter() {
         style={{ maxWidth: '1240px', margin: '0 auto', padding: '64px 24px 32px', display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr', gap: '40px' }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-            <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: '#FF5A36', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#fff' }} />
-            </div>
-            <span style={{ fontFamily: "'Sora'", fontWeight: 800, fontSize: '20px' }}>Kuara</span>
+          <div style={{ marginBottom: '16px' }}>
+            <Logo size={30} withWordmark wordmarkColor="#fff" />
           </div>
           <p style={{ color: 'rgba(255,255,255,.55)', fontSize: '14px', lineHeight: 1.7, maxWidth: '280px', margin: '0 0 18px' }}>
             El banco digital de Paraguay. Tu plata, tus reglas — sin filas, sin letra chica, 100% desde el celular.

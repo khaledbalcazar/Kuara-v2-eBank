@@ -86,6 +86,7 @@ export interface Profile {
   tipoCuenta: 'personal' | 'empresa';
   razonSocial?: string;
   ruc?: string;
+  puntosKuara: number;
 }
 
 export interface ReceiptData {

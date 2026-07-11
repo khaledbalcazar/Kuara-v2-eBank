@@ -8,7 +8,7 @@ function emptyState(): BankState {
     version: 3,
     logged: false,
     opCounter: 0,
-    profile: { nombre: '', inicial: '', email: '', doc: '', tel: '', dir: '', nivel: '', biometria: false, notifPush: true, role: 'cliente', tipoCuenta: 'personal' },
+    profile: { nombre: '', inicial: '', email: '', doc: '', tel: '', dir: '', nivel: '', biometria: false, notifPush: true, role: 'cliente', tipoCuenta: 'personal', puntosKuara: 0 },
     accounts: [],
     movements: [],
     cards: [],
