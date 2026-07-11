@@ -24,7 +24,7 @@ export default function Transferencias() {
   
   const { showToast } = useToast();
   
-  const [tfAccount, setTfAccount] = useState('ca');
+  const [tfAccount, setTfAccount] = useState(() => state.accounts[0]?.id ?? '');
   const [tfTo, setTfTo] = useState('');
   const [tfAmount, setTfAmount] = useState('');
   const [tfConcept, setTfConcept] = useState('');
@@ -35,6 +35,7 @@ export default function Transferencias() {
   const [tfToken, setTfToken] = useState('');
 
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const account = state.accounts.find((a) => a.id === tfAccount) ?? state.accounts[0];
   const isUsd = account?.cur === 'USD';
@@ -53,6 +54,7 @@ export default function Transferencias() {
         showToast('Elegí una fecha futura para programar la transferencia', 'error');
         return;
       }
+      setSubmitting(true);
       const res = await scheduleTransfer({
         fromId: tfAccount,
         to: tfTo,
@@ -60,6 +62,7 @@ export default function Transferencias() {
         concept: tfConcept,
         fechaProgramada: scheduledDate,
       });
+      setSubmitting(false);
 
       if (!res.ok) {
         showToast(res.error, 'error');
@@ -79,6 +82,7 @@ export default function Transferencias() {
         return;
       }
 
+      setSubmitting(true);
       const res = await transfer({
         fromId: tfAccount,
         to: tfTo,
@@ -86,6 +90,7 @@ export default function Transferencias() {
         concept: tfConcept,
         token: state.autoToken ? undefined : tfToken,
       });
+      setSubmitting(false);
 
       if (!res.ok) {
         showToast(res.error, 'error');
@@ -263,11 +268,14 @@ export default function Transferencias() {
 
             <button
               type="submit"
-              style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '16px', padding: '15px', borderRadius: '13px', boxShadow: '0 4px 14px rgba(255,90,54,0.25)' }}
+              disabled={submitting}
+              style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: submitting ? 'default' : 'pointer', opacity: submitting ? 0.7 : 1, color: '#fff', fontWeight: 700, fontSize: '16px', padding: '15px', borderRadius: '13px', boxShadow: '0 4px 14px rgba(255,90,54,0.25)' }}
             >
-              {isScheduled 
-                ? 'Programar Transferencia Futura' 
-                : `Transferir ${amountNum > 0 ? fmt(amountNum, account.cur) : 'ahora'}`}
+              {submitting
+                ? 'Procesando…'
+                : isScheduled
+                  ? 'Programar Transferencia Futura'
+                  : `Transferir ${amountNum > 0 ? fmt(amountNum, account.cur) : 'ahora'}`}
             </button>
           </form>
           <div style={{ textAlign: 'center', fontSize: '13px', color: '#6B6473', marginTop: '14px' }}>⚡ Inmediata por SIPAP · Sin comisión bancaria</div>

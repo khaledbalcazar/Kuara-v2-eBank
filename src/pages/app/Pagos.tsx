@@ -24,6 +24,8 @@ export default function Pagos() {
   const [deuda, setDeuda] = useState<number | null>(null);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [payToken, setPayToken] = useState('');
+  const [paying, setPaying] = useState(false);
+  const [payingVencimientoId, setPayingVencimientoId] = useState<string | null>(null);
 
   const openService = (s: [string, string, string]) => {
     if (s[1] === 'Más') {
@@ -52,7 +54,9 @@ export default function Pagos() {
       showToast('Ingresá tu Token de Seguridad de 6 dígitos para autorizar', 'error');
       return;
     }
+    setPaying(true);
     const res = await payService({ icon: service[0], nombre: service[1], ref: nis.trim(), amount: deuda, token: state.autoToken ? undefined : payToken });
+    setPaying(false);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -62,7 +66,9 @@ export default function Pagos() {
   };
 
   const pagarVencimiento = async (id: string) => {
+    setPayingVencimientoId(id);
     const res = await payVencimiento(id, tokenCode);
+    setPayingVencimientoId(null);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -108,9 +114,10 @@ export default function Pagos() {
             <div style={{ fontWeight: 800, fontSize: '15px', marginRight: '12px' }}>{fmt(v.monto, 'Gs')}</div>
             <button
               onClick={() => pagarVencimiento(v.id)}
-              style={{ background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '13px', padding: '9px 16px', borderRadius: '10px' }}
+              disabled={payingVencimientoId === v.id}
+              style={{ background: '#FF5A36', border: 'none', cursor: payingVencimientoId === v.id ? 'default' : 'pointer', opacity: payingVencimientoId === v.id ? 0.7 : 1, color: '#fff', fontWeight: 700, fontSize: '13px', padding: '9px 16px', borderRadius: '10px' }}
             >
-              Pagar
+              {payingVencimientoId === v.id ? '…' : 'Pagar'}
             </button>
           </div>
         ))}
@@ -184,9 +191,10 @@ export default function Pagos() {
 
               <button
                 onClick={pagar}
-                style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
+                disabled={paying}
+                style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: paying ? 'default' : 'pointer', opacity: paying ? 0.7 : 1, color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
               >
-                Pagar {fmt(deuda, 'Gs')}
+                {paying ? 'Procesando…' : `Pagar ${fmt(deuda, 'Gs')}`}
               </button>
             </>
           )}

@@ -31,6 +31,8 @@ export default function Prestamos() {
   const [meses, setMeses] = useState(36);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [showAmortization, setShowAmortization] = useState(true);
+  const [payingCuotaId, setPayingCuotaId] = useState<string | null>(null);
+  const [submittingLoan, setSubmittingLoan] = useState(false);
 
   const pre = state.preAprobado;
 
@@ -123,7 +125,9 @@ export default function Prestamos() {
   };
 
   const pagarCuota = async (id: string) => {
+    setPayingCuotaId(id);
     const res = await payLoanCuota(id);
+    setPayingCuotaId(null);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -133,7 +137,9 @@ export default function Prestamos() {
 
   const solicitar = async () => {
     if (selectedProduct === 'personal') {
+      setSubmittingLoan(true);
       const res = await requestLoan({ monto, meses });
+      setSubmittingLoan(false);
       if (!res.ok) {
         showToast(res.error, 'error');
         return;
@@ -253,11 +259,13 @@ export default function Prestamos() {
                 </div>
                 <button
                   onClick={() => pagarCuota(loan.id)}
+                  disabled={payingCuotaId === loan.id}
                   style={{
                     width: '100%',
                     background: 'var(--coral)',
                     border: 'none',
-                    cursor: 'pointer',
+                    cursor: payingCuotaId === loan.id ? 'default' : 'pointer',
+                    opacity: payingCuotaId === loan.id ? 0.7 : 1,
                     color: '#fff',
                     fontWeight: 800,
                     fontSize: '14px',
@@ -270,7 +278,7 @@ export default function Prestamos() {
                   onMouseEnter={(e) => e.currentTarget.style.background = 'var(--coral-dark)'}
                   onMouseLeave={(e) => e.currentTarget.style.background = 'var(--coral)'}
                 >
-                  Pagar Cuota {proxima} — {fmt(loan.cuota, 'Gs')}
+                  {payingCuotaId === loan.id ? 'Procesando…' : `Pagar Cuota ${proxima} — ${fmt(loan.cuota, 'Gs')}`}
                 </button>
               </div>
             );
@@ -558,6 +566,7 @@ export default function Prestamos() {
               
               <button
                 onClick={solicitar}
+                disabled={submittingLoan}
                 style={{
                   flex: 2,
                   background: 'var(--coral)',
@@ -567,13 +576,16 @@ export default function Prestamos() {
                   fontSize: '14.5px',
                   padding: '14px',
                   borderRadius: '12px',
-                  cursor: 'pointer',
+                  cursor: submittingLoan ? 'default' : 'pointer',
+                  opacity: submittingLoan ? 0.7 : 1,
                   boxShadow: '0 4px 14px rgba(255,90,54,0.15)'
                 }}
               >
-                {selectedProduct === 'personal' 
-                  ? `Confirmar y Desembolsar ${fmt(monto, 'Gs')} ⚡` 
-                  : 'Enviar Carpeta a Análisis de Riesgos ➔'}
+                {submittingLoan
+                  ? 'Procesando…'
+                  : selectedProduct === 'personal'
+                    ? `Confirmar y Desembolsar ${fmt(monto, 'Gs')} ⚡`
+                    : 'Enviar Carpeta a Análisis de Riesgos ➔'}
               </button>
             </div>
           </div>

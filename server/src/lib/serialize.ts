@@ -25,6 +25,12 @@ export async function getFullState(userId: string) {
     take: 300,
   });
 
+  const sessionLogs = await prisma.sessionLog.findMany({
+    where: { userId },
+    orderBy: { ts: 'desc' },
+    take: 5,
+  });
+
   return {
     profile: {
       nombre: user.nombre,
@@ -36,6 +42,7 @@ export async function getFullState(userId: string) {
       nivel: user.nivel,
       biometria: user.biometria,
       notifPush: user.notifPush,
+      role: user.role as 'cliente' | 'staff',
     },
     autoToken: user.autoToken,
     opCounter: user.opCounter,
@@ -68,6 +75,8 @@ export async function getFullState(userId: string) {
     scheduledTransfers: user.scheduledTransfers,
     adminRequests: user.adminRequests.map((r) => ({ ...r, fecha: r.fecha.getTime() })),
     ticketsSoporte: user.ticketsSoporte.map((t) => ({ ...t, fecha: t.fecha.getTime() })),
+    // Orden ascendente (más antigua primero) para que el penúltimo elemento sea el login anterior, como en el modo demo local.
+    sessionLogs: sessionLogs.reverse().map((s) => s.ts.toLocaleString('es-PY')),
   };
 }
 

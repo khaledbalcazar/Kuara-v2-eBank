@@ -23,8 +23,10 @@ export default function Resumen() {
   const [sidebarExchangeType, setSidebarExchangeType] = useState<'buy' | 'sell'>('buy');
   const [sidebarExchangeAmount, setSidebarExchangeAmount] = useState('');
   const [sidebarExchangeToken, setSidebarExchangeToken] = useState('');
+  const [sidebarExchangeSubmitting, setSidebarExchangeSubmitting] = useState(false);
+  const [payingVencimientoId, setPayingVencimientoId] = useState<string | null>(null);
 
-  const black = state.cards.find((c) => c.id === 'black');
+  const black = state.cards.find((c) => c.tipo === 'Crédito') ?? state.cards[0];
   const disponible = black && black.limite ? black.limite - black.saldo : 0;
 
   // --- Análisis de Gastos por Categoría ---
@@ -612,7 +614,9 @@ export default function Resumen() {
                                 showToast('Debés ingresar tu token para continuar', 'error');
                                 return;
                               }
+                              setPayingVencimientoId(v.id);
                               const res = await payVencimiento(v.id, token);
+                              setPayingVencimientoId(null);
                               if (res.ok) {
                                 setReceipt(res.receipt);
                                 showToast('¡Servicio pagado correctamente! ⚡');
@@ -620,7 +624,9 @@ export default function Resumen() {
                                 showToast(res.error, 'error');
                               }
                             } else {
+                              setPayingVencimientoId(v.id);
                               const res = await payVencimiento(v.id);
+                              setPayingVencimientoId(null);
                               if (res.ok) {
                                 setReceipt(res.receipt);
                                 showToast('¡Servicio pagado correctamente! ⚡');
@@ -629,6 +635,7 @@ export default function Resumen() {
                               }
                             }
                           }}
+                          disabled={payingVencimientoId === v.id}
                           style={{
                             background: 'var(--coral)',
                             color: '#ffffff',
@@ -637,14 +644,15 @@ export default function Resumen() {
                             padding: '8px 14px',
                             fontSize: '12px',
                             fontWeight: 800,
-                            cursor: 'pointer',
+                            cursor: payingVencimientoId === v.id ? 'default' : 'pointer',
+                            opacity: payingVencimientoId === v.id ? 0.7 : 1,
                             boxShadow: '0 2px 6px rgba(227, 6, 19, 0.15)',
                             transition: 'all 0.15s'
                           }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--coral-dark)'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--coral)'; }}
                         >
-                          PAGAR ⚡
+                          {payingVencimientoId === v.id ? '…' : 'PAGAR ⚡'}
                         </button>
                       </div>
                     </div>
@@ -820,6 +828,7 @@ export default function Resumen() {
                     const delivering = amt;
                     const receiving = sidebarExchangeType === 'buy' ? Math.round((delivering / 7580) * 100) / 100 : Math.round(delivering * 7500);
 
+                    setSidebarExchangeSubmitting(true);
                     const res = await exchangeCurrency({
                       fromId,
                       toId,
@@ -828,6 +837,7 @@ export default function Resumen() {
                       rate,
                       token: state.autoToken ? undefined : sidebarExchangeToken
                     });
+                    setSidebarExchangeSubmitting(false);
 
                     if (res.ok) {
                       setReceipt(res.receipt);
@@ -838,6 +848,7 @@ export default function Resumen() {
                       showToast(res.error, 'error');
                     }
                   }}
+                  disabled={sidebarExchangeSubmitting}
                   style={{
                     width: '100%',
                     background: 'var(--ink)',
@@ -847,13 +858,14 @@ export default function Resumen() {
                     borderRadius: '8px',
                     fontWeight: 800,
                     fontSize: '12px',
-                    cursor: 'pointer',
+                    cursor: sidebarExchangeSubmitting ? 'default' : 'pointer',
+                    opacity: sidebarExchangeSubmitting ? 0.7 : 1,
                     transition: 'background 0.2s'
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--coral)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--ink)'; }}
                 >
-                  CONFIRMAR CAMBIO ⇄
+                  {sidebarExchangeSubmitting ? 'PROCESANDO…' : 'CONFIRMAR CAMBIO ⇄'}
                 </button>
               </div>
             </div>

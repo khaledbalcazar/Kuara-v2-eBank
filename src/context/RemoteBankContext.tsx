@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiClientError, clearTokens, getTokens, setTokens } from '../api/client';
 import { BankContext, type BankContextValue, type BankState, type Card } from './bankTypes';
+import { useToast } from './ToastContext';
 
 function emptyState(): BankState {
   return {
     version: 3,
     logged: false,
     opCounter: 0,
-    profile: { nombre: '', inicial: '', email: '', doc: '', tel: '', dir: '', nivel: '', biometria: false, notifPush: true },
+    profile: { nombre: '', inicial: '', email: '', doc: '', tel: '', dir: '', nivel: '', biometria: false, notifPush: true, role: 'cliente' },
     accounts: [],
     movements: [],
     cards: [],
@@ -38,12 +39,19 @@ function friendlyError(err: unknown): string {
 }
 
 export function RemoteBankProvider({ children }: { children: ReactNode }) {
+  const { showToast } = useToast();
   const [state, setState] = useState<BankState>(emptyState);
   const [loading, setLoading] = useState(true);
   const [tokenCode, setTokenCode] = useState(generateTokenCode);
   const [tokenTimeLeft, setTokenTimeLeft] = useState(() => 30 - (Math.floor(Date.now() / 1000) % 30));
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  // Las operaciones "fire-and-forget" (sin recibo) no tienen forma de reportar
+  // errores a quien las llama, así que se avisan acá mismo por toast.
+  function reportBackgroundError(err: unknown) {
+    showToast(friendlyError(err), 'error');
+  }
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -55,7 +63,7 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function refreshState() {
-    const remote = await api<Omit<BankState, 'logged' | 'sessionLogs'>>('/api/me');
+    const remote = await api<Omit<BankState, 'logged'>>('/api/me');
     setState((prev) => ({ ...prev, ...remote, logged: true }));
   }
 
@@ -114,6 +122,7 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
     },
     logout: () => {
       const { refreshToken } = getTokens();
+      // best-effort revoke: la sesión local se cierra igual aunque esto falle
       if (refreshToken) api('/api/auth/logout', { method: 'POST', body: { refreshToken } }).catch(() => {});
       clearTokens();
       setState(emptyState());
@@ -124,7 +133,7 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
     markNotifsRead: () => {
       api('/api/me/notifs/mark-read', { method: 'POST' })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     transfer: (args) => withReceipt(() => api('/api/transfers', { method: 'POST', body: args })),
     payService: (args) => withReceipt(() => api('/api/payments/service', { method: 'POST', body: args })),
@@ -134,17 +143,22 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
     toggleFrozen: (cardId) => {
       api(`/api/cards/${cardId}/freeze`, { method: 'PATCH' })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     toggleExterior: (cardId) => {
       api(`/api/cards/${cardId}/exterior`, { method: 'PATCH' })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     createVirtualCard: async () => {
-      const card = await api<Card>('/api/cards/virtual', { method: 'POST' });
-      await refreshState();
-      return card;
+      try {
+        const card = await api<Card>('/api/cards/virtual', { method: 'POST' });
+        await refreshState();
+        return card;
+      } catch (err) {
+        reportBackgroundError(err);
+        throw err;
+      }
     },
     createPlazoFijo: (args) => withReceipt(() => api('/api/investments', { method: 'POST', body: args })),
     rescatarPlazo: (id) => withReceipt(() => api(`/api/investments/${id}/rescatar`, { method: 'POST' })),
@@ -153,12 +167,12 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
     updateProfile: (patch) => {
       api('/api/me/profile', { method: 'PATCH', body: patch })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     createPocket: (args) => {
       api('/api/pockets', { method: 'POST', body: args })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     addMoneyToPocket: (id, amount, fromAccountId) =>
       withReceipt(() => api(`/api/pockets/${id}/deposit`, { method: 'POST', body: { amount, accountId: fromAccountId } })),
@@ -167,7 +181,7 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
     deletePocket: (id, toAccountId) => {
       api(`/api/pockets/${id}`, { method: 'DELETE', body: { accountId: toAccountId } })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     exchangeCurrency: (args) => withReceipt(() => api('/api/misc/exchange', { method: 'POST', body: args })),
     scheduleTransfer: async (args) => {
@@ -196,33 +210,33 @@ export function RemoteBankProvider({ children }: { children: ReactNode }) {
     cancelScheduledTransfer: (id) => {
       api(`/api/misc/scheduled-transfers/${id}`, { method: 'DELETE' })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     addAdminRequest: (req) => {
       api('/api/misc/admin-requests', { method: 'POST', body: req })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     resolveAdminRequest: (id, action) => {
       api(`/api/admin/requests/${id}/resolve`, { method: 'POST', body: { action } })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     toggleAutoToken: () => {
       api('/api/me/auto-token', { method: 'PATCH' })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     unifySudamerisAccount: async () => ({ ok: false, error: 'Este trámite no está disponible en el modo backend real todavía.' }),
     updateLimits: (limits) => {
       api('/api/me/limits', { method: 'PATCH', body: limits })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
     addTicketSoporte: (ticket) => {
       api('/api/misc/tickets', { method: 'POST', body: ticket })
         .then(() => refreshState())
-        .catch(() => {});
+        .catch(reportBackgroundError);
     },
   };
 

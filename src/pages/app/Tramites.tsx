@@ -28,7 +28,8 @@ export default function Tramites() {
       }
       detalle = `Reposición de Tarjeta terminada en *${cardSelected}*. Motivo: ${reason}`;
     } else if (solicitudTipo === 'Nueva Chequera') {
-      detalle = `Solicitud de Nueva Chequera de ${chequeraCant} para la cuenta *${accSelected === 'ca' ? 'Caja de Ahorro' : 'Cuenta Corriente'}*.`;
+      const accTipo = state.accounts.find((a) => a.id === accSelected)?.tipo ?? 'Caja de ahorro';
+      detalle = `Solicitud de Nueva Chequera de ${chequeraCant} para la cuenta *${accTipo}*.`;
     } else if (solicitudTipo === 'Límites Especiales') {
       if (!desiredLimit.trim() || !reason.trim()) {
         showToast('Completá todos los campos de límite y justificación', 'error');

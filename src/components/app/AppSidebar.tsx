@@ -9,7 +9,7 @@ export default function AppSidebar() {
 
   const lastLogin = state.sessionLogs && state.sessionLogs.length >= 2
     ? state.sessionLogs[state.sessionLogs.length - 2]
-    : (state.sessionLogs && state.sessionLogs[0]) || '10/07/2026 09:15:33';
+    : state.sessionLogs?.[0] || 'Este es tu primer inicio de sesión';
 
   return (
     <aside

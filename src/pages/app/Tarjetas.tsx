@@ -22,12 +22,14 @@ export default function Tarjetas() {
   const [payOpen, setPayOpen] = useState(false);
   const [payMode, setPayMode] = useState<'total' | 'minimo' | 'otro'>('total');
   const [payOther, setPayOther] = useState('');
-  const [payFrom, setPayFrom] = useState('ca');
+  const [payFrom, setPayFrom] = useState(() => state.accounts.find((a) => a.cur === 'Gs')?.id ?? state.accounts[0]?.id ?? '');
   const [pinOpen, setPinOpen] = useState(false);
   const [pin1, setPin1] = useState('');
   const [pin2, setPin2] = useState('');
   const [consumosOpen, setConsumosOpen] = useState(false);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [creatingVirtual, setCreatingVirtual] = useState(false);
 
   // Dynamic CVV for Virtual Cards
   const [cvvCode, setCvvCode] = useState('492');
@@ -51,7 +53,9 @@ export default function Tarjetas() {
   const payAmount = payMode === 'total' ? black.saldo : payMode === 'minimo' ? minimo : parseGs(payOther);
 
   const handlePay = async () => {
+    setPaying(true);
     const res = await payCard({ cardId: black.id, amount: payAmount, fromId: payFrom });
+    setPaying(false);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
@@ -158,15 +162,24 @@ export default function Tarjetas() {
           ))}
           <button
             onClick={async () => {
-              const card = await createVirtualCard();
-              showToast('Tarjeta virtual •••• ' + card.last4 + ' creada');
+              setCreatingVirtual(true);
+              try {
+                const card = await createVirtualCard();
+                showToast('Tarjeta virtual •••• ' + card.last4 + ' creada');
+              } catch {
+                // el error ya se mostró vía toast desde el contexto remoto
+              } finally {
+                setCreatingVirtual(false);
+              }
             }}
+            disabled={creatingVirtual}
             style={{
               width: '100%',
               maxWidth: '360px',
               background: 'none',
               border: '2px dashed rgba(23,18,31,.2)',
-              cursor: 'pointer',
+              cursor: creatingVirtual ? 'default' : 'pointer',
+              opacity: creatingVirtual ? 0.6 : 1,
               color: '#6B6473',
               fontWeight: 700,
               fontSize: '14px',
@@ -174,7 +187,7 @@ export default function Tarjetas() {
               borderRadius: '16px',
             }}
           >
-            + Crear tarjeta virtual
+            {creatingVirtual ? 'Creando…' : '+ Crear tarjeta virtual'}
           </button>
         </div>
         <div>
@@ -204,9 +217,9 @@ export default function Tarjetas() {
           <div style={{ background: '#fff', border: '1px solid rgba(23,18,31,.07)', borderRadius: '20px', padding: '22px' }}>
             <div style={{ fontWeight: 700, fontSize: '15px', marginBottom: '12px' }}>Controles — Kuara Black</div>
             {[
-              ['❄️', black.frozen ? 'Descongelar tarjeta' : 'Congelar tarjeta', () => toggleFrozen('black'), black.frozen ? 'Congelada' : 'Activa'],
+              ['❄️', black.frozen ? 'Descongelar tarjeta' : 'Congelar tarjeta', () => toggleFrozen(black.id), black.frozen ? 'Congelada' : 'Activa'],
               ['🔢', 'Cambiar PIN', () => setPinOpen(true), ''],
-              ['🌎', 'Compras en el exterior', () => toggleExterior('black'), black.exterior ? 'Habilitadas' : 'Bloqueadas'],
+              ['🌎', 'Compras en el exterior', () => toggleExterior(black.id), black.exterior ? 'Habilitadas' : 'Bloqueadas'],
               ['📊', 'Ver todos los consumos', () => setConsumosOpen(true), ''],
             ].map((o, i) => (
               <div
@@ -302,9 +315,10 @@ export default function Tarjetas() {
           </select>
           <button
             onClick={handlePay}
-            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
+            disabled={paying}
+            style={{ width: '100%', background: '#FF5A36', border: 'none', cursor: paying ? 'default' : 'pointer', opacity: paying ? 0.7 : 1, color: '#fff', fontWeight: 700, fontSize: '15px', padding: '14px', borderRadius: '12px' }}
           >
-            Pagar {payAmount > 0 ? fmt(payAmount, 'Gs') : ''}
+            {paying ? 'Procesando…' : 'Pagar ' + (payAmount > 0 ? fmt(payAmount, 'Gs') : '')}
           </button>
         </Modal>
       )}

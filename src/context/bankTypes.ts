@@ -82,6 +82,7 @@ export interface Profile {
   nivel: string;
   biometria: boolean;
   notifPush: boolean;
+  role: 'cliente' | 'staff';
 }
 
 export interface ReceiptData {

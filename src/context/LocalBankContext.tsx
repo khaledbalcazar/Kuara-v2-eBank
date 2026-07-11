@@ -49,6 +49,9 @@ function seed(): BankState {
       nivel: 'Kuara Black',
       biometria: true,
       notifPush: true,
+      // El modo demo local no tiene un backend que distinga roles reales;
+      // se marca 'staff' para que el panel /admin siga siendo explorable.
+      role: 'staff',
     },
     accounts: [
       { id: 'ca', tipo: 'Caja de ahorro', numero: 'ES 0012-4458-9', saldo: 12840500, cur: 'Gs' },

@@ -7,52 +7,22 @@ export default function Login() {
   const navigate = useNavigate();
   const { login } = useBank();
   const { showToast } = useToast();
-  const [docType, setDocType] = useState('CI');
   const [loginUser, setLoginUser] = useState('');
   const [loginPass, setLoginPass] = useState('');
   const [bioScanning, setBioScanning] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const goHome = () => {
     navigate('/');
     window.scrollTo(0, 0);
   };
 
-  const [submitting, setSubmitting] = useState(false);
-
   const doLogin = async () => {
     const userVal = loginUser.trim();
     if (!userVal) {
-      showToast('Por favor, ingresá tu documento o usuario', 'error');
+      showToast('Ingresá tu email o número de documento', 'error');
       return;
     }
-
-    // Dynamic Regex validation
-    if (docType === 'CI') {
-      const ciRegex = /^\d{1,7}$|^\d{1,3}(\.\d{3})*$/;
-      if (!ciRegex.test(userVal)) {
-        showToast('Formato de C.I. inválido. Ej: 4.582.113 o 4582113', 'error');
-        return;
-      }
-    } else if (docType === 'RUC') {
-      const rucRegex = /^\d{5,9}-\d$/;
-      if (!rucRegex.test(userVal)) {
-        showToast('Formato de RUC inválido. Ej: 80029312-3', 'error');
-        return;
-      }
-    } else if (docType === 'PASAPORTE') {
-      const pasaporteRegex = /^[a-zA-Z0-9]{6,12}$/;
-      if (!pasaporteRegex.test(userVal)) {
-        showToast('Formato de Pasaporte inválido. Debe tener entre 6 y 12 caracteres alfanuméricos.', 'error');
-        return;
-      }
-    } else if (docType === 'EXTRANJERIA') {
-      const extRegex = /^[a-zA-Z0-9-]{5,15}$/;
-      if (!extRegex.test(userVal)) {
-        showToast('Formato de Carnet de Extranjería inválido. Debe tener entre 5 y 15 caracteres.', 'error');
-        return;
-      }
-    }
-
     if (loginPass.length < 4) {
       showToast('Ingresá tu contraseña (mín. 4 caracteres)', 'error');
       return;
@@ -133,42 +103,12 @@ export default function Login() {
         <div style={{ width: '100%', maxWidth: '360px' }}>
           <div style={{ fontFamily: "'Sora'", fontSize: '28px', fontWeight: 800, letterSpacing: '-.01em' }}>Ingresá a tu cuenta</div>
           <p style={{ color: '#6B6473', fontSize: '14.5px', margin: '8px 0 30px' }}>Bienvenida de nuevo a Kuara.</p>
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexDirection: 'column' }}>
-            <label style={{ fontSize: '13px', fontWeight: 700, color: '#3a3342' }}>Tipo de Documento</label>
-            <select
-              value={docType}
-              onChange={(e) => {
-                setDocType(e.target.value);
-                setLoginUser('');
-              }}
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                border: '1.5px solid rgba(23,18,31,.14)',
-                borderRadius: '12px',
-                fontSize: '14px',
-                fontWeight: 600,
-                background: '#fff',
-                color: '#17121F'
-              }}
-            >
-              <option value="CI">Cédula de Identidad (C.I.)</option>
-              <option value="RUC">RUC (Registro Único de Contribuyentes)</option>
-              <option value="PASAPORTE">Pasaporte</option>
-              <option value="EXTRANJERIA">Carnet de Extranjería</option>
-            </select>
-          </div>
-
-          <label style={{ fontSize: '13px', fontWeight: 700, color: '#3a3342' }}>Número de Documento</label>
+          <label style={{ fontSize: '13px', fontWeight: 700, color: '#3a3342' }}>Email o número de documento</label>
           <input
             value={loginUser}
             onChange={(e) => setLoginUser(e.target.value)}
-            placeholder={
-              docType === 'CI' ? '4.582.113' :
-              docType === 'RUC' ? '80029312-3' :
-              docType === 'PASAPORTE' ? 'N12345678' :
-              'E-1234567'
-            }
+            onKeyDown={(e) => e.key === 'Enter' && doLogin()}
+            placeholder="vos@email.com o 4.582.113"
             style={{ width: '100%', margin: '7px 0 18px', padding: '14px 16px', border: '1.5px solid rgba(23,18,31,.14)', borderRadius: '12px', fontSize: '15px', background: '#fff' }}
           />
           <label style={{ fontSize: '13px', fontWeight: 700, color: '#3a3342' }}>Contraseña</label>
