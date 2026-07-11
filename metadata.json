@@ -1,0 +1,8 @@
+{
+  "name": "Kuara",
+  "description": "El banco digital de Paraguay",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,155 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --ink: #1a202c;
+  --ink-soft: #4a5568;
+  --muted: #718096;
+  --muted-2: #a0aec0;
+  --bg: #f4f6f9;
+  --coral: #e30613;
+  --coral-dark: #c40510;
+  --coral-darker: #9e030b;
+  --green: #10b981;
+  --teal: #059669;
+  --red: #ef4444;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--coral-dark);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--coral-darker);
+}
+
+::selection {
+  background: #ffd9cc;
+  color: var(--ink);
+}
+
+input,
+button,
+select,
+textarea {
+  font-family: inherit;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}
+button {
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 18, 31, 0.18);
+  border-radius: 8px;
+}
+
+@keyframes kfloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes kin {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ktoast {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes kspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== responsive ===== */
+@media (max-width: 900px) {
+  .k-desknav {
+    display: none !important;
+  }
+  .k-loginhero {
+    display: none !important;
+  }
+  .k-loginform {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .k-sidebar {
+    display: none !important;
+  }
+  .k-username {
+    display: none !important;
+  }
+  .k-herogrid {
+    grid-template-columns: 1fr !important;
+  }
+  .k-grid2 {
+    grid-template-columns: 1fr !important;
+  }
+  .k-grid3 {
+    grid-template-columns: 1fr !important;
+  }
+  .k-grid4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .k-grid6 {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  .k-app2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .k-grid4 {
+    grid-template-columns: 1fr !important;
+  }
+  .k-grid6 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
